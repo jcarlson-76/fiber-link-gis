@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Fiber Link GIS</title>
+<meta name="theme-color" content="#1e3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Link GIS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--navy:#1e3a5f;--navy2:#2c5282;--navy3:#e8eff8;--cyan:#06b6d4;--cyan2:#0891b2;--bg:#f5f8fc;--line:#d6e0ec;--txt:#0f2338;--mut:#5b6b80;--red:#dc2626;--grn:#16a34a;--amb:#d97706}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--txt);background:var(--bg);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:var(--navy);color:#fff;z-index:1001}
+#logo{width:38px;height:38px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;cursor:pointer;border:2px solid var(--cyan)}
+#logo b{color:var(--cyan2);font-size:13px;font-weight:800}
+#logo img{width:100%;height:100%;object-fit:contain}
+.brand{line-height:1.05;flex:none}
+.brand b{display:block;font-size:15px}
+.brand small{font-size:11px;color:#9fd8e6}
+#search{flex:1;min-width:60px;border:0;border-radius:8px;padding:8px 10px;background:#ffffff1f;color:#fff}
+#search::placeholder{color:#c9d7e6}
+#chip{font-size:11px;padding:4px 8px;border-radius:12px;background:#ffffff26;white-space:nowrap;cursor:pointer}
+#chip.ok{background:#16a34a}#chip.err{background:#dc2626}#chip.busy{background:var(--cyan2)}
+.hbtn{background:none;border:0;color:#fff;font-size:20px;padding:4px 6px;cursor:pointer}
+#main{flex:1;position:relative;overflow:hidden}
+#map{position:absolute;inset:0}
+#crumb{position:absolute;top:8px;left:8px;right:8px;z-index:900;display:none;justify-content:center;pointer-events:none}
+#crumb div{pointer-events:auto;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px #0002;border-radius:18px;padding:6px 8px 6px 12px;font-size:13px;display:flex;gap:8px;align-items:center;max-width:100%}
+#crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#crumb button{border:0;background:var(--navy3);border-radius:50%;width:24px;height:24px;cursor:pointer}
+#drawbar{position:absolute;top:8px;left:8px;right:8px;z-index:950;display:none;background:var(--navy);color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px #0004;font-size:13px}
+#drawbar .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#drawbar button{border:0;border-radius:8px;padding:7px 10px;background:#ffffff26;color:#fff;cursor:pointer}
+#drawbar button.go{background:var(--cyan)}
+#drawbar button.stop{background:#ffffff14}
+#toolbar{position:absolute;left:0;right:0;bottom:0;z-index:950;display:flex;justify-content:center;gap:6px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);pointer-events:none}
+#toolbar button{pointer-events:auto;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 10px #0003;padding:8px 10px;min-width:58px;font-size:11px;color:var(--navy);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+#toolbar button i{font-style:normal;font-size:19px;line-height:1}
+#toolbar button.pri{background:var(--navy);color:#fff}
+#sheet{position:absolute;z-index:1000;background:#fff;display:none;flex-direction:column;box-shadow:0 -4px 20px #0003}
+#sheet.open{display:flex}
+@media (max-width:899px){#sheet{left:0;right:0;bottom:0;max-height:72%;border-radius:16px 16px 0 0}#sheet.tall{max-height:94%}}
+@media (min-width:900px){#sheet{top:0;right:0;bottom:0;width:440px;border-left:1px solid var(--line)}body.sheet-open #toolbar,body.sheet-open #map,body.sheet-open #crumb,body.sheet-open #drawbar{right:440px}}
+@media (max-width:520px){.brand{display:none}}
+#sheetHead{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;border-bottom:1px solid var(--line)}
+#sheetHead h2{flex:1;margin:0;font-size:16px;display:flex;align-items:center;gap:8px;min-width:0}
+#sheetHead h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheetHead button{border:0;background:var(--navy3);border-radius:8px;min-width:32px;height:32px;cursor:pointer}
+#sheetBody{overflow:auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.sec{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--navy2);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.sec .sp{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:3px}
+label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px;color:var(--txt);background:#fff;width:100%}
+textarea{min-height:60px;resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:13px;color:var(--navy)}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.cy{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.btn.red{color:var(--red);border-color:#f3c2c2}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff}
+.row{display:flex;align-items:center;gap:8px}
+.row .grow{flex:1;min-width:0}
+.mut{color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;background:var(--navy3);color:var(--navy);margin:1px}
+.fc{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.list .item{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #edf2f8;cursor:pointer}
+.list .item:hover{background:#f6f9fd}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+.kv b{color:var(--mut);font-weight:500}
+.big{font-size:20px;font-weight:700}
+.totals{display:flex;gap:6px;flex-wrap:wrap}
+.totals div{flex:1;min-width:84px;background:var(--navy3);border-radius:10px;padding:8px;text-align:center}
+.totals small{display:block;font-size:10px;color:var(--mut);text-transform:uppercase}
+table.t{border-collapse:collapse;width:100%;font-size:12px}
+table.t th,table.t td{border-bottom:1px solid #e6edf5;padding:5px 4px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-weight:600;background:#f7fafd;position:sticky;top:0}
+table.t input,table.t select{width:100%;border:1px solid var(--line);border-radius:5px;padding:3px 4px;font-size:12px;min-width:38px}
+.ports{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+.port{border:1px solid #c5d2e1;border-radius:6px;overflow:hidden;cursor:pointer;font-size:11px;text-align:center;background:#fff}
+.port .hd{height:14px;color:#fff;font-weight:700;font-size:10px;line-height:14px}
+.port .bd{padding:3px 1px;min-height:28px;line-height:1.15;word-break:break-all}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.thumbs div{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#e7eef6;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs .q{position:absolute;right:3px;top:3px;background:#d97706;color:#fff;border-radius:6px;font-size:9px;padding:1px 4px}
+#modal{position:fixed;inset:0;background:#0f233899;z-index:2000;display:none;align-items:center;justify-content:center;padding:12px}
+#modal.open{display:flex}
+#modalBox{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:14px}
+#modalBox h3{margin:0 0 10px;font-size:16px}
+.pal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pal button{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 9px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.chips button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.am{background:none;border:0}
+.am svg{filter:drop-shadow(0 1px 1.5px #0007);overflow:visible}
+.am.sel svg{filter:drop-shadow(0 0 4px #06b6d4) drop-shadow(0 0 2px #06b6d4)}
+.am.faint{opacity:.22}
+.lbl{white-space:nowrap;background:#ffffffe6;border:0;box-shadow:none;font-size:11px;font-weight:600;color:var(--navy);padding:1px 4px;border-radius:4px}
+.lbl:before{display:none}
+.vx{background:#fff;border:2px solid var(--cyan2);border-radius:50%}
+.vx.a{border-color:var(--navy);background:var(--cyan)}
+.vx.mid{border:2px dashed var(--cyan2);background:#fff9;font-size:12px;line-height:12px;text-align:center;color:var(--cyan2)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 14px;border-radius:10px;z-index:3000;font-size:13px;display:none;max-width:90%;box-shadow:0 4px 14px #0004}
+details.tree{margin-left:10px}
+details.tree>summary{list-style:none;cursor:pointer;padding:6px 4px;border-bottom:1px solid #eef3f8;display:flex;align-items:center;gap:6px}
+details.tree>summary::-webkit-details-marker{display:none}
+details.tree>summary:before{content:"▸";color:var(--mut);width:10px}
+details.tree[open]>summary:before{content:"▾"}
+.tname{flex:1;cursor:pointer}
+.cnt{font-size:11px;color:var(--mut)}
+.legend{font-size:12px}
+.legend .r{display:flex;align-items:center;gap:6px;margin:3px 0}
+.st-Active{background:#22c55e;color:#fff}.st-Spare{background:#fff}.st-Reserved{background:#fde047}.st-Patched{background:#60a5fa;color:#fff}.st-Damaged{background:#ef4444;color:#fff}.st-Dark{background:#9ca3af;color:#fff}
+#print{display:none}
+@media print{
+ body *{visibility:hidden}
+ #print,#print *{visibility:visible}
+ #print{display:block;position:absolute;left:0;top:0;width:100%;background:#fff}
+ #app{display:none}
+ .pbreak{page-break-before:always}
+}
+#print{font-size:11px;color:#000;padding:10px}
+#print h1{font-size:18px;margin:0}
+#print table{border-collapse:collapse;width:100%;margin:6px 0}
+#print th,#print td{border:1px solid #bbb;padding:3px 5px;text-align:left}
+#print th{background:#eef3f8}
+#printMap{height:430px;border:1px solid #999;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div id="logo" title="Tap to change logo" onclick="pickLogo()"><b>911</b></div>
+ <div class="brand"><b id="brandName">Fiber Link GIS</b><small id="brandSub">Precision Networks</small></div>
+ <input id="search" placeholder="Search assets, cable IDs, links" autocomplete="off" oninput="doSearch(this.value)">
+ <span id="chip" onclick="syncNow()">Local</span>
+ <button class="hbtn" onclick="openSettings()" title="Settings">⚙</button>
+</header>
+<div id="main">
+ <div id="map"></div>
+ <div id="crumb"><div><span id="crumbTxt"></span><button onclick="clearFilter()" title="Clear filter">✕</button></div></div>
+ <div id="drawbar"></div>
+ <div id="toolbar">
+  <button class="pri" onclick="openPalette()"><i>＋</i>Asset</button>
+  <button class="pri" onclick="startCableDialog()"><i>〰</i>Cable</button>
+  <button onclick="openBrowse()"><i>🗂</i>Browse</button>
+  <button onclick="locateMe()"><i>📍</i>Me</button>
+  <button onclick="openLayers()"><i>🗺</i>Layers</button>
+ </div>
+ <div id="sheet">
+  <div id="sheetHead"><button id="backBtn" onclick="backView()">‹</button><h2 id="sheetTitle"></h2><button onclick="toggleTall()" title="Expand">↕</button><button onclick="closeSheet()">✕</button></div>
+  <div id="sheetBody"></div>
+ </div>
+</div>
+</div>
+<div id="modal" onclick="if(event.target===this)closeModal()"><div id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+<input type="file" id="fileIn" style="display:none">
+<script>
+'use strict';
+/* ================= constants ================= */
+const APPV='1.2.0';
+const DEF_SYSTEMS=['Traffic','SCADA','Backbone','40G','10G','Other'];
+const DEF_SYSCODE={Traffic:'TRF',SCADA:'SCD',Backbone:'BB','40G':'40G','10G':'10G',Other:'OTH'};
+const FIBERS=['Drop',6,12,24,36,48,72,96,144,216,288,432];
+const DEF_FC={Drop:'#eab308',6:'#f97316',12:'#16a34a',24:'#06b6d4',36:'#8b5cf6',48:'#2563eb',72:'#64748b',96:'#dc2626',144:'#92400e',216:'#111827',288:'#ec4899',432:'#6b7280'};
+const PLACE={UG:{l:'Underground / conduit',d:null},AER:{l:'Aerial',d:'10 7'},BORE:{l:'Bore',d:'2 6'},DB:{l:'Direct bury',d:'14 5 3 5'},IN:{l:'Inside plant',d:'5 4'}};
+const TIA=['#2563eb','#f97316','#16a34a','#92400e','#64748b','#f8fafc','#dc2626','#111827','#eab308','#8b5cf6','#f472b6','#22d3ee'];
+const TIAN=['Blue','Orange','Green','Brown','Slate','White','Red','Black','Yellow','Violet','Rose','Aqua'];
+const TYPES={
+ facility:{l:'Facility / Building',s:'BLDG',sh:'house',c:'#1e3a5f',panel:1,stor:1},
+ hub:{l:'Hub / CO / Head-end',s:'HUB',sh:'square',c:'#0f766e',panel:1,stor:1},
+ panel:{l:'Fiber Panel (FDP)',s:'FDP',sh:'square',c:'#2563eb',panel:1,stor:1},
+ fdc:{l:'Cabinet (FDC)',s:'FDC',sh:'rect',c:'#0891b2',panel:1,stor:1},
+ tsc:{l:'Traffic Signal Cabinet',s:'TSC',sh:'rect',c:'#d97706',panel:1,stor:1},
+ groundbox:{l:'Ground / Pull Box',s:'GB',sh:'circle',c:'#475569',stor:1},
+ handhole:{l:'Handhole / Vault / MH',s:'HH',sh:'ring',c:'#334155',stor:1},
+ splice:{l:'Splice Case',s:'SC',sh:'splice',c:'#7c3aed',stor:1,splice:1},
+ pole:{l:'Pole',s:'POLE',sh:'tri',c:'#65a30d',stor:1},
+ riser:{l:'Riser / Transition',s:'RSR',sh:'trid',c:'#a16207',stor:1},
+ marker:{l:'Marker / Other',s:'MK',sh:'pin',c:'#e11d48'}
+};
+const STATUS=['Existing','New install','Proposed','Damaged','Abandoned'];
+const PST=['Spare','Active','Reserved','Patched','Damaged','Dark'];
+const LOGTYPES=['Damage','Repair','Maintenance','Locate hit','Inspection'];
+const DIRS=['N','NE','E','SE','S','SW','W','NW'];
+const M2FT=3.28084;
+const ARL=[32.7357,-97.1081];
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad2=n=>String(n).padStart(2,'0');
+const ft=f=>Math.round(f||0).toLocaleString()+' ft';
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+function hav(a,b){const R=6371008.8,r=x=>x*Math.PI/180;const dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+function bearing(a,b){const r=x=>x*Math.PI/180;const y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat));const x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return (Math.atan2(y,x)*180/Math.PI+360)%360}
+const dir8=b=>DIRS[Math.round(b/45)%8];
+function pathFt(p){let m=0;for(let i=1;i<p.length;i++)m+=hav(p[i-1],p[i]);return m*M2FT}
+function toast(m,ms=2600){const t=$('#toast');t.innerHTML=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
+function opts(list,val,labels){return list.map((v,i)=>`<option value="${esc(v)}"${String(v)===String(val??'')?' selected':''}>${esc(labels?labels[i]:v)}</option>`).join('')}
+function dl(id,list){return `<datalist id="${id}">${[...new Set(list.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}
+
+/* ================= config ================= */
+const CFG=Object.assign({url:'',key:'',tech:'',brand:'Fiber Link GIS',sub:'Precision Networks',customer:'City of Arlington',systems:DEF_SYSTEMS.slice(),syscode:Object.assign({},DEF_SYSCODE),pattern:'{SYS}-{A}-{Z}-{F}F',fc:Object.assign({},DEF_FC),others:'faint',sat:false,labels:'auto',lastPull:0,last:{},logo:'',pguide:'https://fdoc.fiber911.com/'},JSON.parse(localStorage.getItem('linkgis.cfg')||'{}'));
+CFG.fc=Object.assign({},DEF_FC,CFG.fc);
+function saveCfg(){localStorage.setItem('linkgis.cfg',JSON.stringify(CFG))}
+
+/* ================= storage (IndexedDB) ================= */
+const IDB={db:null,
+ open(){return new Promise((res,rej)=>{const r=indexedDB.open('linkgis',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('rec',{keyPath:'id'});d.createObjectStore('blob');d.createObjectStore('kv')};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+ req(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+ all(s){return this.req(s,'readonly',o=>o.getAll())},
+ get(s,k){return this.req(s,'readonly',o=>o.get(k))},
+ put(s,v,k){return this.req(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k))},
+ del(s,k){return this.req(s,'readwrite',o=>o.delete(k))}
+};
+const S={asset:{},cable:{},link:{},file:{}};
+let dirty=new Set();
+const getRec=id=>S.asset[id]||S.cable[id]||S.link[id]||S.file[id];
+const live=o=>Object.values(o).filter(r=>!r.deleted);
+function save(r,quiet){r.updated=Date.now();r.by=CFG.tech||'';S[r.t][r.id]=r;IDB.put('rec',r);dirty.add(r.id);IDB.put('kv',[...dirty],'dirty');if(!quiet)scheduleSync()}
+
+/* ================= index ================= */
+let IX={ac:{},lc:{},la:{}};
+function index(){
+ IX={ac:{},lc:{},la:{}};
+ for(const c of live(S.cable)){
+  (c.path||[]).forEach(v=>{if(v.a&&S.asset[v.a]&&!S.asset[v.a].deleted)(IX.ac[v.a]??=new Set).add(c.id)});
+  if(c.linkId)(IX.lc[c.linkId]??=new Set).add(c.id);
+ }
+ for(const L of live(S.link)){
+  const s=new Set();if(L.a)s.add(L.a);if(L.z)s.add(L.z);
+  for(const cid of IX.lc[L.id]||[])for(const v of S.cable[cid].path)if(v.a)s.add(v.a);
+  for(const a of live(S.asset))if((a.linkIds||[]).includes(L.id))s.add(a.id);
+  IX.la[L.id]=s;
+ }
+}
+const assetCables=id=>[...(IX.ac[id]||[])].map(i=>S.cable[i]).filter(c=>c&&!c.deleted);
+
+/* ================= lengths / names ================= */
+function storageFor(cid){const out=[];for(const a of live(S.asset))for(const s of a.storage||[])if(s.cid===cid)out.push({a,s});return out}
+function cableLen(c){const d=pathFt(c.path||[]);const st=storageFor(c.id).reduce((t,x)=>t+num(x.s.ft),0);const meas=(c.seqStart!==''&&c.seqEnd!==''&&c.seqStart!=null&&c.seqEnd!=null)?Math.abs(num(c.seqEnd)-num(c.seqStart)):null;return {drawn:d,stor:st,total:d+st,meas}}
+const fcKey=c=>c.fibers==='Drop'?'Drop':Number(c.fibers);
+const fcColor=c=>CFG.fc[fcKey(c)]||'#334155';
+const fCount=c=>c.fibers==='Drop'?num(c.dropF||2):num(c.fibers);
+function endAsset(c,which){const v=which==='a'?c.path[0]:c.path[c.path.length-1];return v&&v.a?S.asset[v.a]:null}
+function autoCode(name){name=String(name||'').trim();if(!name)return '';if(!/\s/.test(name)&&name.length<=10)return name.toUpperCase();return name.split(/\s+/).map(w=>/^\d+$/.test(w)||/\d/.test(w)||/^[A-Z]{2,4}$/.test(w)?w.toUpperCase():w[0].toUpperCase()).join('').replace(/[^A-Z0-9-]/gi,'')}
+function autoName(c){
+ const A=endAsset(c,'a'),Z=endAsset(c,'z'),L=S.link[c.linkId];
+ const base=(CFG.pattern||'{SYS}-{A}-{Z}-{F}F').replace('{SYS}',CFG.syscode[c.system]||(c.system||'OTH').slice(0,3).toUpperCase()).replace('{A}',A?A.code||A.name:'X').replace('{Z}',Z?Z.code||Z.name:'X').replace('{F}',c.fibers==='Drop'?'D'+fCount(c):fCount(c)).replace('{LINK}',L?L.code||L.name:'').replace('{PROJ}',c.project||'');
+ const taken=n=>live(S.cable).some(o=>o.id!==c.id&&o.cableId===n);
+ let seq=1,name=base.replace('{SEQ}',pad2(seq));
+ if(base.includes('{SEQ}')){while(taken(name))name=base.replace('{SEQ}',pad2(++seq))}else{while(taken(name))name=base+'-'+(++seq)}
+ return name.replace(/--+/g,'-').replace(/-$/,'');
+}
+function renameCablesAt(aid){for(const c of assetCables(aid))if(c.autoName){const n=autoName(c);if(n!==c.cableId){c.cableId=n;save(c,1)}}}
+function defaultName(type){const T=TYPES[type];const n=live(S.asset).filter(a=>a.type===type).length+1;return T.s+'-'+String(n).padStart(3,'0')}
+
+/* ================= splice legs ================= */
+function spliceLegs(a){
+ const legs=[];
+ for(const c of assetCables(a.id)){
+  c.path.forEach((v,i)=>{
+   if(v.a!==a.id)return;
+   if(i>0)legs.push(mkLeg(a,c,i,-1));
+   if(i<c.path.length-1)legs.push(mkLeg(a,c,i,1));
+  });
+ }
+ const ord=(a.splice&&a.splice.order)||[];
+ legs.sort((x,y)=>{const ix=ord.indexOf(x.key),iy=ord.indexOf(y.key);return (ix<0?999:ix)-(iy<0?999:iy)});
+ legs.forEach((l,i)=>{l.n=i+1;const o=a.splice&&a.splice.dir&&a.splice.dir[l.key];l.dir=o||dir8(l.brg)});
+ return legs;
+}
+function mkLeg(a,c,i,d){
+ let j=i+d;while(j>0&&j<c.path.length-1&&hav(c.path[i],c.path[j])<0.3)j+=d;
+ const nxt=c.path[j];const endV=d>0?c.path[c.path.length-1]:c.path[0];
+ const endA=endV.a&&endV.a!==a.id?S.asset[endV.a]:null;
+ return {key:c.id+':'+d,cid:c.id,c,i,d,brg:bearing(c.path[i],nxt),end:endA};
+}
+function spliceId(a){const legs=spliceLegs(a);return (a.code||a.name)+(legs.length?'-'+legs.map(l=>`C${l.n}(${l.dir},${l.end?(l.end.code||l.end.name):'open'})`).join('-'):'')}
+function cornerGeom(a){
+ const legs=spliceLegs(a);const N=Math.max(2,legs.length);
+ const sorted=legs.slice().sort((x,y)=>x.brg-y.brg);
+ let sx=0,sy=0;sorted.forEach((l,k)=>{const t=(l.brg-k*360/N)*Math.PI/180;sx+=Math.sin(t);sy+=Math.cos(t)});
+ const rot=sorted.length?(Math.atan2(sx,sy)*180/Math.PI+360)%360:0; // best fit of corners to cable bearings
+ const corner={};sorted.forEach((l,k)=>corner[l.key]=rot+k*360/N);
+ return {N,rot,corner};
+}
+
+/* ================= map ================= */
+let map,street,sat,satRef,LY={};
+function initMap(){
+ map=L.map('map',{zoomControl:false,attributionControl:true,maxZoom:22}).setView(ARL,13);
+ street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap'});
+ sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,attribution:'Imagery © Esri'});
+ satRef=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19});
+ setBase();
+ L.control.zoom({position:'topright'}).addTo(map);
+ LY.cab=L.layerGroup().addTo(map);LY.ast=L.layerGroup().addTo(map);LY.draw=L.layerGroup().addTo(map);LY.edit=L.layerGroup().addTo(map);LY.me=L.layerGroup().addTo(map);
+ map.on('click',onMapClick);
+ map.on('zoomend',()=>render());
+ const v=JSON.parse(localStorage.getItem('linkgis.view')||'null');if(v)map.setView(v.c,v.z);
+ map.on('moveend',()=>localStorage.setItem('linkgis.view',JSON.stringify({c:map.getCenter(),z:map.getZoom()})));
+}
+function setBase(){[street,sat,satRef].forEach(l=>map.hasLayer(l)&&map.removeLayer(l));if(CFG.sat){sat.addTo(map);satRef.addTo(map)}else street.addTo(map)}
+
+/* ---- filter ---- */
+let F={customer:'',system:'',project:'',link:'',cable:''};
+let SEL=null; // {t,id}
+const anyF=()=>Object.values(F).some(Boolean);
+function cableMatch(c){if(F.customer&&c.customer!==F.customer)return false;if(F.system&&c.system!==F.system)return false;if(F.project&&c.project!==F.project)return false;if(F.link&&c.linkId!==F.link)return false;if(F.cable&&c.id!==F.cable)return false;return true}
+function assetMatch(a){
+ if(!anyF())return true;
+ if(F.cable)return (S.cable[F.cable]?.path||[]).some(v=>v.a===a.id);
+ if(F.link)return (IX.la[F.link]||new Set()).has(a.id);
+ if(assetCables(a.id).some(cableMatch))return true;
+ if(F.customer&&a.customer!==F.customer)return false;if(F.system&&a.system!==F.system)return false;if(F.project&&a.project!==F.project)return false;return true;
+}
+function setFilter(f,fit=true){F=Object.assign({customer:'',system:'',project:'',link:'',cable:''},f);render();updCrumb();if(fit)fitFilter()}
+function clearFilter(){setFilter({},false)}
+function updCrumb(){
+ const parts=[F.customer,F.system,F.project,F.link&&S.link[F.link]?'Link '+S.link[F.link].name:'',F.cable&&S.cable[F.cable]?S.cable[F.cable].cableId:''].filter(Boolean);
+ $('#crumb').style.display=parts.length&&!DRAW.mode?'flex':'none';$('#crumbTxt').textContent=parts.join(' › ');
+}
+function fitFilter(){const pts=[];for(const c of live(S.cable))if(cableMatch(c))c.path.forEach(v=>pts.push([v.lat,v.lng]));for(const a of live(S.asset))if(assetMatch(a))pts.push([a.lat,a.lng]);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:18})}
+
+/* ---- shapes ---- */
+function polyPts(N,rot,cx,cy,R){const p=[];for(let k=0;k<N;k++){const t=(rot+k*360/N)*Math.PI/180;p.push((cx+R*Math.sin(t)).toFixed(1)+','+(cy-R*Math.cos(t)).toFixed(1))}return p.join(' ')}
+function shapeSvg(type,size=26,a){
+ const T=TYPES[type]||TYPES.marker,c=T.c,s=size;let inner;
+ const st=`stroke="#fff" stroke-width="2"`;
+ switch(T.sh){
+  case 'house':inner=`<polygon points="12,2 22,10 19.5,10 19.5,21 4.5,21 4.5,10 2,10" fill="${c}" ${st}/>`;break;
+  case 'square':inner=`<rect x="4" y="4" width="16" height="16" rx="2.5" fill="${c}" ${st}/>`;break;
+  case 'rect':inner=`<rect x="2.5" y="6" width="19" height="12" rx="2" fill="${c}" ${st}/><line x1="12" y1="6" x2="12" y2="18" stroke="#fff" stroke-width="1.4"/>`;break;
+  case 'circle':inner=`<circle cx="12" cy="12" r="7.5" fill="${c}" ${st}/>`;break;
+  case 'ring':inner=`<circle cx="12" cy="12" r="8" fill="#fff" stroke="${c}" stroke-width="3.5"/><circle cx="12" cy="12" r="3" fill="${c}"/>`;break;
+  case 'tri':inner=`<polygon points="12,3 21.5,20 2.5,20" fill="${c}" ${st}/>`;break;
+  case 'trid':inner=`<polygon points="2.5,4 21.5,4 12,21" fill="${c}" ${st}/>`;break;
+  case 'pin':inner=`<path d="M12 22s-7-7.2-7-12a7 7 0 0 1 14 0c0 4.8-7 12-7 12z" fill="${c}" ${st}/><circle cx="12" cy="10" r="2.6" fill="#fff"/>`;break;
+  case 'splice':{const g=a?cornerGeom(a):{N:3,rot:0};inner=`<polygon points="${polyPts(g.N,g.rot,12,12,10.5)}" fill="${c}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>`;break}
+ }
+ return `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${inner}</svg>`;
+}
+const SPLICE_PX=14.9; // corner radius in px: 10.5/24 of the 34px splice icon
+
+/* ---- render ---- */
+function cableLatLngs(c){
+ const out=[];
+ c.path.forEach((v,i)=>{
+  const a=v.a&&S.asset[v.a];
+  if(a&&!a.deleted&&a.type==='splice'&&map.getZoom()>=15){
+   const g=cornerGeom(a);const P=map.latLngToLayerPoint([a.lat,a.lng]);
+   const at=d=>{const t=g.corner[c.id+':'+d];if(t==null)return [v.lat,v.lng];const r=t*Math.PI/180;const ll=map.layerPointToLatLng(L.point(P.x+SPLICE_PX*Math.sin(r),P.y-SPLICE_PX*Math.cos(r)));return [ll.lat,ll.lng]};
+   if(i>0)out.push(at(-1));if(i<c.path.length-1)out.push(at(1));
+  }else out.push([v.lat,v.lng]);
+ });
+ return out;
+}
+function render(){
+ if(!map)return;
+ LY.cab.clearLayers();LY.ast.clearLayers();
+ const z=map.getZoom(),showLbl=CFG.labels==='on'||(CFG.labels==='auto'&&z>=17);
+ const hide=CFG.others==='hidden';
+ for(const c of live(S.cable)){
+  if(!c.path||c.path.length<2)continue;
+  const m=cableMatch(c);if(!m&&hide)continue;
+  const sel=SEL&&SEL.id===c.id;
+  const lls=cableLatLngs(c);
+  const style={color:fcColor(c),weight:sel?7:(m&&anyF()?5:4),opacity:m?1:.18,dashArray:PLACE[c.place||'UG']?.d,lineCap:'round',lineJoin:'round'};
+  if(sel)L.polyline(lls,{color:'#06b6d4',weight:12,opacity:.45,interactive:false}).addTo(LY.cab);
+  const pl=L.polyline(lls,style).addTo(LY.cab);
+  const hit=L.polyline(lls,{color:'#000',weight:20,opacity:0}).addTo(LY.cab);
+  const onC=e=>{if(DRAW.mode||PE)return;L.DomEvent.stop(e);openCable(c.id,true)};
+  hit.on('click',onC);pl.on('click',onC);
+  if(m&&showLbl){const mid=lls[Math.floor(lls.length/2)];const p1=lls[Math.max(0,Math.floor(lls.length/2)-1)];L.marker([(mid[0]+p1[0])/2,(mid[1]+p1[1])/2],{icon:L.divIcon({className:'lbl',html:esc(c.cableId),iconSize:null}),interactive:false}).addTo(LY.cab)}
+ }
+ for(const a of live(S.asset)){
+  const m=assetMatch(a);if(!m&&hide)continue;
+  const sz=a.type==='splice'?34:26;
+  const sel=SEL&&SEL.id===a.id;
+  const open=(a.log||[]).some(l=>l.status!=='Closed')||a.status==='Damaged';
+  let html=shapeSvg(a.type,sz,a);
+  if(open)html+=`<span style="position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff"></span>`;
+  const mk=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'am'+(sel?' sel':'')+(m?'':' faint'),html:`<div style="position:relative">${html}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),draggable:MOVE===a.id,zIndexOffset:sel?1000:(a.type==='splice'?200:0)}).addTo(LY.ast);
+  if(showLbl&&m)mk.bindTooltip(esc(a.type==='splice'?a.code||a.name:a.name),{permanent:true,direction:'right',offset:[sz/2,0],className:'lbl'});
+  mk.on('click',e=>{L.DomEvent.stop(e);onAssetClick(a,e)});
+  if(MOVE===a.id)mk.on('dragend',e=>{const ll=e.target.getLatLng();moveAsset(a,ll.lat,ll.lng)});
+ }
+ renderPgGhosts();
+ renderDraw();
+}
+
+/* ================= GPS ================= */
+let ME=null,watchId=null;
+function locateMe(center=true){
+ if(!navigator.geolocation)return toast('No GPS on this device');
+ if(watchId==null){watchId=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()};LY.me.clearLayers();L.circle([ME.lat,ME.lng],{radius:ME.acc,color:'#2563eb',weight:1,fillOpacity:.1,interactive:false}).addTo(LY.me);L.circleMarker([ME.lat,ME.lng],{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(LY.me);if(locateMe.pend){locateMe.pend=false;map.setView([ME.lat,ME.lng],Math.max(map.getZoom(),18))}},e=>toast('GPS: '+e.message),{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
+ if(center){if(ME)map.setView([ME.lat,ME.lng],Math.max(map.getZoom(),18));else{locateMe.pend=true;toast('Getting GPS fix…')}}
+}
+function getFix(){return new Promise(res=>{if(ME&&Date.now()-ME.ts<15000)return res(ME);locateMe(false);let n=0;const iv=setInterval(()=>{if(ME&&Date.now()-ME.ts<15000){clearInterval(iv);res(ME)}else if(++n>40){clearInterval(iv);res(null)}},500)})}
+
+/* ================= drawing ================= */
+let DRAW={mode:null},MOVE=null,PE=null;
+function snapAsset(ll,px=26,exclude){const p=map.latLngToContainerPoint(ll);let best=null,bd=px;for(const a of live(S.asset)){if(a.id===exclude)continue;if(CFG.others==='hidden'&&!assetMatch(a))continue;const q=map.latLngToContainerPoint([a.lat,a.lng]);const d=p.distanceTo(q);if(d<bd){bd=d;best=a}}return best}
+function onMapClick(e){
+ if(DRAW.mode==='point')placePoint(e.latlng);
+ else if(DRAW.mode==='cable')addVertex(e.latlng);
+}
+function onAssetClick(a,e){
+ if(DRAW.mode==='cable')addVertex(L.latLng(a.lat,a.lng),a.id);
+ else if(DRAW.mode==='point')placePoint(e.latlng);
+ else if(PE)return;
+ else openAsset(a.id,true);
+}
+function drawbar(html){const d=$('#drawbar');if(!html){d.style.display='none';updCrumb();return}d.innerHTML=html;d.style.display='block';$('#crumb').style.display='none'}
+/* --- points --- */
+function openPalette(){
+ modal(`<h3>Place an asset</h3><div class="pal">${Object.entries(TYPES).map(([k,T])=>`<button onclick="startPoint('${k}')">${shapeSvg(k,30)}<span>${esc(T.l)}</span></button>`).join('')}</div><p class="mut">Splice case shape follows the number of cables attached: 2 diamond, 3 triangle, 4 square, 5 pentagon, 6 hexagon.</p>`);
+}
+function startPoint(type){closeModal();DRAW={mode:'point',type,last:null};pointBar()}
+function pointBar(){const T=TYPES[DRAW.type];const last=DRAW.last&&S.asset[DRAW.last];drawbar(`<div class="row" style="margin:0;align-items:center"><span style="flex:1">${shapeSvg(DRAW.type,20)} <b>${esc(T.l)}</b> · tap the map to place${last?` · placed <b>${esc(last.name)}</b>`:''}</span></div><div class="row"><button onclick="pointAtGps()">📍 At my GPS</button>${last?`<button onclick="openAsset('${last.id}',true)">Edit ${esc(last.name)}</button>`:''}<button class="go" onclick="endDraw()">Done</button></div>`)}
+async function pointAtGps(){const f=await getFix();if(!f)return toast('No GPS fix');placePoint(L.latLng(f.lat,f.lng),f.acc)}
+function placePoint(ll,acc){
+ const type=DRAW.type;const T=TYPES[type];
+ const lk=F.link&&S.link[F.link];
+ const a={id:uid(),t:'asset',type,name:defaultName(type),codeAuto:true,customer:lk?lk.customer:(F.customer||CFG.customer),system:lk?lk.system:(F.system||CFG.last.system||''),project:lk?lk.project:(F.project||CFG.last.project||''),linkIds:lk?[lk.id]:[],lat:ll.lat,lng:ll.lng,acc:acc||null,status:'Existing',storage:[],terms:T.panel?defaultTerms(type):[],log:[],created:Date.now()};
+ a.code=autoCode(a.name);
+ if(type==='splice')a.splice={order:[],dir:{},rows:[]};
+ S.asset[a.id]=a;
+ const hits=insertIntoCables(a);
+ save(a);index();
+ hits.forEach(c=>{if(c.autoName)c.cableId=autoName(c);save(c,1)});
+ DRAW.last=a.id;render();pointBar();
+ if(hits.length)toast(`Added to ${hits.map(c=>esc(c.cableId)).join(', ')}`);
+}
+function insertIntoCables(a){
+ const p=map.latLngToLayerPoint([a.lat,a.lng]);const hits=[];
+ for(const c of live(S.cable)){
+  if(CFG.others==='hidden'&&!cableMatch(c))continue;
+  const P=c.path;
+  // endpoints without assets
+  for(const i of [0,P.length-1]){if(!P[i].a&&p.distanceTo(map.latLngToLayerPoint([P[i].lat,P[i].lng]))<18){P[i]={lat:a.lat,lng:a.lng,a:a.id};hits.push(c);break}}
+  if(hits.includes(c))continue;
+  if(map.getZoom()<16)continue; // only auto-insert when zoomed in close
+  let best=-1,bd=14;
+  for(let i=1;i<P.length;i++){
+   if(P[i-1].a===a.id||P[i].a===a.id)continue;
+   const d=L.LineUtil.pointToSegmentDistance(p,map.latLngToLayerPoint([P[i-1].lat,P[i-1].lng]),map.latLngToLayerPoint([P[i].lat,P[i].lng]));
+   if(d<bd){bd=d;best=i}
+  }
+  if(best>0){P.splice(best,0,{lat:a.lat,lng:a.lng,a:a.id});hits.push(c)}
+ }
+ return hits;
+}
+function defaultTerms(type){
+ const mk=(n,conn)=>({id:uid(),label:'',n,conn,ports:{}});
+ let t=type==='tsc'?[mk(6,'LC')]:type==='fdc'?[mk(24,'LC'),mk(24,'LC')]:type==='hub'?[mk(24,'SC'),mk(24,'SC')]:type==='panel'?[mk(12,'LC')]:[];
+ t.forEach((x,i)=>x.label=String.fromCharCode(65+i));return t;
+}
+/* --- cables --- */
+function startCableDialog(prefill){
+ const lk=F.link&&S.link[F.link];
+ const p=Object.assign({system:lk?lk.system:(F.system||CFG.last.system||'Backbone'),project:lk?lk.project:(F.project||CFG.last.project||''),linkId:lk?lk.id:(CFG.last.linkId&&S.link[CFG.last.linkId]&&!S.link[CFG.last.linkId].deleted?CFG.last.linkId:''),fibers:CFG.last.fibers||144,place:CFG.last.place||'UG'},prefill||{});
+ DRAW.pre=p;
+ modal(`<h3>New cable</h3>
+ <div class="sec">Fiber count</div><div class="chips" id="fcChips">${FIBERS.map(f=>`<button class="${String(f)===String(p.fibers)?'on':''}" onclick="DRAW.pre.fibers='${f}';[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')"><span class="fc" style="background:${CFG.fc[f]}"></span>${f==='Drop'?'Drop':f+'F'}</button>`).join('')}</div>
+ <div class="grid" style="margin-top:10px">
+  <label class="f">System<select onchange="DRAW.pre.system=this.value">${opts(CFG.systems,p.system)}</select></label>
+  <label class="f">Placement<select onchange="DRAW.pre.place=this.value">${opts(Object.keys(PLACE),p.place,Object.values(PLACE).map(x=>x.l))}</select></label>
+  <label class="f full">Project<input list="projList" value="${esc(p.project)}" onchange="DRAW.pre.project=this.value">${dl('projList',allProjects())}</label>
+  <label class="f full">Link<select id="preLink" onchange="if(this.value==='__new'){newLinkDialog(id=>{DRAW.pre.linkId=id;startCableDialog(DRAW.pre)})}else DRAW.pre.linkId=this.value">${linkOptions(p.linkId)}</select></label>
+ </div>
+ <p class="mut">Tap the map to add points. Tapping a box, cabinet, splice or panel snaps the cable to it.</p>
+ <div class="btns"><button class="btn pri" onclick="beginCable()">Start drawing</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+}
+function linkOptions(val){return `<option value="">(no link)</option>${live(S.link).sort((a,b)=>a.name.localeCompare(b.name)).map(L=>`<option value="${L.id}"${L.id===val?' selected':''}>${esc(L.name)} · ${esc(L.system||'')}</option>`).join('')}<option value="__new">＋ New link…</option>`}
+function beginCable(){const p=DRAW.pre;Object.assign(CFG.last,{system:p.system,project:p.project,linkId:p.linkId,fibers:p.fibers,place:p.place});saveCfg();closeModal();DRAW={mode:'cable',pre:p,pts:[],editId:null};cableBar();render()}
+function continueCable(cid){const c=S.cable[cid];closeSheet();DRAW={mode:'cable',pre:{},pts:c.path.map(v=>Object.assign({},v)),editId:cid};cableBar();render()}
+function addVertex(ll,aid){
+ if(!aid){const s=snapAsset(ll);if(s){aid=s.id;ll=L.latLng(s.lat,s.lng)}}
+ const last=DRAW.pts[DRAW.pts.length-1];if(last&&aid&&last.a===aid)return;
+ DRAW.pts.push(aid?{lat:ll.lat,lng:ll.lng,a:aid}:{lat:ll.lat,lng:ll.lng});cableBar();renderDraw();
+}
+async function vertexAtGps(){const f=await getFix();if(!f)return toast('No GPS fix');addVertex(L.latLng(f.lat,f.lng))}
+function cableBar(){const n=DRAW.pts.length;const len=pathFt(DRAW.pts);const fc=DRAW.editId?S.cable[DRAW.editId].fibers:DRAW.pre.fibers;
+ drawbar(`<div><span class="fc" style="background:${CFG.fc[fc]||'#333'}"></span><b>${DRAW.editId?'Extending '+esc(S.cable[DRAW.editId].cableId):'Drawing '+(fc==='Drop'?'drop':fc+'F')+' cable'}</b> · ${n} pts · ${ft(len)}</div><div class="row"><button onclick="DRAW.pts.pop();cableBar();renderDraw()">↶ Undo</button><button onclick="vertexAtGps()">📍 GPS pt</button><button class="go" onclick="finishCable()">✓ Finish</button><button class="stop" onclick="endDraw()">Cancel</button></div>`)}
+function renderDraw(){
+ LY.draw.clearLayers();if(DRAW.mode!=='cable')return;
+ const lls=DRAW.pts.map(v=>[v.lat,v.lng]);
+ if(lls.length>1)L.polyline(lls,{color:'#06b6d4',weight:5,dashArray:'8 6',interactive:false}).addTo(LY.draw);
+ DRAW.pts.forEach(v=>L.circleMarker([v.lat,v.lng],{radius:v.a?7:5,color:'#fff',weight:2,fillColor:v.a?'#1e3a5f':'#06b6d4',fillOpacity:1,interactive:false}).addTo(LY.draw));
+}
+function finishCable(){
+ if(DRAW.pts.length<2)return toast('Add at least 2 points');
+ let c;
+ if(DRAW.editId){c=S.cable[DRAW.editId];c.path=DRAW.pts}
+ else{const p=DRAW.pre;const lk=S.link[p.linkId];c={id:uid(),t:'cable',autoName:true,customer:lk?lk.customer:(F.customer||CFG.customer),system:lk?lk.system:p.system,project:lk?lk.project:p.project,linkId:p.linkId||'',fibers:p.fibers==='Drop'?'Drop':Number(p.fibers),dropF:2,place:p.place,path:DRAW.pts,seqStart:'',seqEnd:'',log:[],created:Date.now()}}
+ S.cable[c.id]=c;index();if(c.autoName)c.cableId=autoName(c);
+ save(c);index();endDraw(true);openCable(c.id,true);
+}
+function endDraw(keep){DRAW={mode:null};drawbar('');LY.draw.clearLayers();render()}
+/* --- path edit --- */
+function editPath(cid){PE={cid};MOVE=null;drawbar(`<div><b>Edit path</b> · drag points · tap a point to remove · drag ⊕ to add a bend</div><div class="row"><button class="go" onclick="endPathEdit()">Done</button></div>`);renderPE()}
+function endPathEdit(){const cid=PE&&PE.cid;PE=null;LY.edit.clearLayers();drawbar('');render();if(cid)refreshView()}
+function renderPE(){
+ LY.edit.clearLayers();if(!PE)return;const c=S.cable[PE.cid];
+ const commit=()=>{index();if(c.autoName)c.cableId=autoName(c);save(c);index();render();renderPE()};
+ c.path.forEach((v,i)=>{
+  const m=L.marker([v.lat,v.lng],{draggable:true,icon:L.divIcon({className:'vx'+(v.a?' a':''),iconSize:[16,16]})}).addTo(LY.edit);
+  m.on('dragend',e=>{const ll=e.target.getLatLng();const s=snapAsset(ll,22);if(s)c.path[i]={lat:s.lat,lng:s.lng,a:s.id};else c.path[i]={lat:ll.lat,lng:ll.lng};commit()});
+  m.on('click',()=>{if(c.path.length<=2)return toast('A cable needs at least 2 points');if(confirm('Remove this point'+(v.a?' (detaches '+(S.asset[v.a]?.name||'asset')+')':'')+'?')){c.path.splice(i,1);commit()}});
+  if(i>0){const p0=c.path[i-1];const mid=L.marker([(p0.lat+v.lat)/2,(p0.lng+v.lng)/2],{draggable:true,icon:L.divIcon({className:'vx mid',html:'+',iconSize:[16,16]})}).addTo(LY.edit);
+   mid.on('dragend',e=>{const ll=e.target.getLatLng();const s=snapAsset(ll,22);c.path.splice(i,0,s?{lat:s.lat,lng:s.lng,a:s.id}:{lat:ll.lat,lng:ll.lng});commit()});}
+ });
+}
+function moveAsset(a,lat,lng){a.lat=lat;a.lng=lng;a.acc=null;pgPushGps(a);for(const c of assetCables(a.id)){c.path.forEach(v=>{if(v.a===a.id){v.lat=lat;v.lng=lng}});save(c,1)}save(a);render()}
+function toggleMove(id){MOVE=MOVE===id?null:id;render();refreshView();if(MOVE)toast('Drag the asset on the map, then tap Done')}
+
+/* ================= sheet / views ================= */
+let VIEWS=[];
+function showSheet(){const was=document.body.classList.contains('sheet-open');$('#sheet').classList.add('open');document.body.classList.add('sheet-open');if(!was&&map)setTimeout(()=>map.invalidateSize(),50)}
+function pushView(fn,fresh){if(fresh)VIEWS=[];VIEWS.push(fn);showSheet();fn()}
+function refreshView(){const b=$('#sheetBody'),st=b.scrollTop;if(VIEWS.length&&$('#sheet').classList.contains('open')){VIEWS[VIEWS.length-1]();b.scrollTop=st}}
+function backView(){VIEWS.pop();if(VIEWS.length)refreshView();else closeSheet()}
+function closeSheet(){VIEWS=[];$('#sheet').classList.remove('open','tall');document.body.classList.remove('sheet-open');SEL=null;MOVE=null;if(map)setTimeout(()=>map.invalidateSize(),50);render()}
+function toggleTall(){$('#sheet').classList.toggle('tall')}
+function sheet(title,html){$('#sheetTitle').innerHTML=title;$('#sheetBody').innerHTML=html;$('#backBtn').style.visibility=VIEWS.length>1?'visible':'hidden'}
+function modal(html){$('#modalBox').innerHTML=html;$('#modal').classList.add('open')}
+function closeModal(){$('#modal').classList.remove('open')}
+function setF(id,f,v,kind){const r=getRec(id);if(!r)return;if(kind==='n')v=v===''?'':Number(v);if(kind==='b')v=!!v;r[f]=v;afterEdit(r,f)}
+function setP(id,path,v,kind){const r=getRec(id);if(!r)return;if(kind==='n')v=v===''?'':Number(v);const ks=path.split('.');let o=r;for(let i=0;i<ks.length-1;i++)o=o[ks[i]]??={};o[ks[ks.length-1]]=v;save(r);render()}
+function afterEdit(r,f){
+ if(r.t==='cable'){if(f==='linkId'&&r.linkId&&S.link[r.linkId]){const L=S.link[r.linkId];r.customer=L.customer;r.system=L.system;r.project=L.project}if(f==='cableId')r.autoName=false;if(r.autoName&&f!=='cableId')r.cableId=autoName(r)}
+ if(r.t==='asset'){if(f==='name'&&r.codeAuto)r.code=autoCode(r.name);if(f==='code')r.codeAuto=false;if(f==='type'){const T=TYPES[r.type];if(T.panel&&!(r.terms||[]).length)r.terms=defaultTerms(r.type);if(T.splice&&!r.splice)r.splice={order:[],dir:{},rows:[]}}}
+ if(r.t==='link'&&['customer','system','project'].includes(f)){for(const cid of IX.lc[r.id]||[]){const c=S.cable[cid];c[f]=r[f];if(c.autoName)c.cableId=autoName(c);save(c,1)}}
+ save(r);
+ if(r.t==='asset'&&['name','code'].includes(f))renameCablesAt(r.id);
+ if(r.t==='cable'&&['system','project','customer'].includes(f)){CFG.last[f]=r[f];saveCfg()}
+ index();render();
+ if(['type','linkId','fibers','autoName','code','name','system','status','a','z','cableId','dropF'].includes(f))refreshView();
+}
+const inp=(r,f,label,o={})=>`<label class="f${o.full?' full':''}">${label}<input ${o.type?`type="${o.type}"`:''} ${o.list?`list="${o.list}"`:''} value="${esc(r[f]??'')}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} onchange="setF('${r.id}','${f}',this.value${o.type==='number'?",'n'":''})"></label>`;
+const sel=(r,f,label,list,labels,o={})=>`<label class="f${o.full?' full':''}">${label}<select onchange="setF('${r.id}','${f}',this.value${o.n?",'n'":''})">${o.blank?'<option value="">—</option>':''}${opts(list,r[f],labels)}</select></label>`;
+const ta=(r,f,label)=>`<label class="f full">${label}<textarea onchange="setF('${r.id}','${f}',this.value)">${esc(r[f]??'')}</textarea></label>`;
+function allProjects(){return [...new Set([...live(S.cable),...live(S.asset),...live(S.link)].map(r=>r.project).filter(Boolean))]}
+function allCustomers(){return [...new Set([CFG.customer,...[...live(S.cable),...live(S.asset),...live(S.link)].map(r=>r.customer)].filter(Boolean))]}
+function classify(r){return `<div class="grid">${`<label class="f">Customer<input list="custList" value="${esc(r.customer||'')}" onchange="setF('${r.id}','customer',this.value)">${dl('custList',allCustomers())}</label>`}${sel(r,'system','System',CFG.systems,null,{blank:1})}<label class="f full">Project<input list="projList" value="${esc(r.project||'')}" onchange="setF('${r.id}','project',this.value)">${dl('projList',allProjects())}</label></div>`}
+
+/* ---------------- asset view ---------------- */
+function openAsset(id,fresh){SEL={t:'asset',id};if(DRAW.mode==='point')endDraw();pushView(()=>viewAsset(id),fresh);render()}
+function viewAsset(id){
+ const a=S.asset[id];if(!a||a.deleted)return backView();
+ const T=TYPES[a.type]||TYPES.marker;const cabs=assetCables(id);
+ let h=`<div class="mut">${esc(T.l)}${a.by?' · last edit '+esc(a.by):''}</div>`;
+ if(T.splice)h+=`<div class="card" style="background:#f5f3ff;border-color:#ddd6fe"><div class="mut">Splice documentation ID</div><div style="font-weight:700;word-break:break-all">${esc(spliceId(a))}</div></div>`;
+ h+=`<div class="grid">${sel(a,'type','Type',Object.keys(TYPES),Object.values(TYPES).map(t=>t.l),{full:1})}${inp(a,'name','Name')}${inp(a,'code','Short code (used in IDs)')}</div>`;
+ h+=classify(a);
+ h+=`<div class="grid" style="margin-top:8px">${sel(a,'status','Status',STATUS)}${inp(a,'installed','Install date',{type:'date'})}${inp(a,'size','Size / model',{ph:T.splice?'Closure make/model':'e.g. 17x30'})}${inp(a,'lid','Lid marking / label')}${inp(a,'owner','Owner')}${inp(a,'depth','Depth')}</div>`;
+ h+=`<div class="sec">Location</div><div class="grid">${inp(a,'lat','Latitude',{type:'number'})}${inp(a,'lng','Longitude',{type:'number'})}</div><div class="mut" style="margin-top:4px">${a.acc?'GPS accuracy ± '+Math.round(a.acc*M2FT)+' ft':''}</div>
+ <div class="btns"><button class="btn" onclick="assetGps('${id}')">📍 Use my GPS</button><button class="btn${MOVE===id?' cy':''}" onclick="toggleMove('${id}')">${MOVE===id?'✓ Done moving':'✥ Move on map'}</button><button class="btn" onclick="map.setView([${a.lat},${a.lng}],19)">Zoom to</button></div>`;
+ h+=`<div class="sec">Links</div><div>${(a.linkIds||[]).map(l=>S.link[l]?`<span class="tag">${esc(S.link[l].name)} <a href="#" onclick="event.preventDefault();unlinkAsset('${id}','${l}')">✕</a></span>`:'').join('')||'<span class="mut">Linked automatically through its cables. Add one here for assets not on a cable.</span>'}</div><select class="btn sm" style="margin-top:6px" onchange="if(this.value){linkAsset('${id}',this.value)}">${linkOptions('').replace('<option value="">(no link)</option>','<option value="">＋ Add to link…</option>')}</select>`;
+ if(T.splice)h+=spliceSection(a);
+ if(T.panel)h+=panelSection(a);
+ if(T.stor)h+=storageSection(a,cabs);
+ h+=`<div class="sec">Cables here (${cabs.length})</div><div class="list">${cabs.map(c=>cableRow(c)).join('')||'<div class="mut">None yet. Draw a cable and tap this asset to connect it.</div>'}</div>`;
+ h+=logSection(a)+filesSection(a);
+ h+=ta(a,'notes','Notes');
+ h+=`<div class="btns" style="margin-top:14px"><button class="btn red" onclick="delRec('${id}')">Delete asset</button></div>`;
+ sheet(`${shapeSvg(a.type,22,a)}<span>${esc(a.name)}</span>`,h);
+}
+function cableRow(c){const l=cableLen(c);return `<div class="item" onclick="openCable('${c.id}')"><span class="fc" style="background:${fcColor(c)}"></span><div class="grow"><b>${esc(c.cableId)}</b><div class="mut">${esc(c.system||'')}${c.linkId&&S.link[c.linkId]?' · '+esc(S.link[c.linkId].name):''} · ${ft(l.total)}</div></div>›</div>`}
+async function assetGps(id){const f=await getFix();if(!f)return toast('No GPS fix');const a=S.asset[id];moveAsset(a,f.lat,f.lng);a.acc=f.acc;save(a);map.setView([f.lat,f.lng],Math.max(map.getZoom(),18));refreshView()}
+function linkAsset(id,lid){if(lid==='__new')return newLinkDialog(n=>linkAsset(id,n));const a=S.asset[id];a.linkIds=[...new Set([...(a.linkIds||[]),lid])];save(a);index();refreshView()}
+function unlinkAsset(id,lid){const a=S.asset[id];a.linkIds=(a.linkIds||[]).filter(x=>x!==lid);save(a);index();refreshView()}
+
+/* ---- storage ---- */
+function storageSection(a,cabs){
+ const rows=(a.storage||[]).map((s,i)=>{const c=S.cable[s.cid];return `<tr><td><select onchange="setStor('${a.id}',${i},'cid',this.value)">${(cabs.length?cabs:live(S.cable)).map(x=>`<option value="${x.id}"${x.id===s.cid?' selected':''}>${esc(x.cableId)}</option>`).join('')}${c&&!cabs.includes(c)?`<option value="${c.id}" selected>${esc(c.cableId)}</option>`:''}</select></td><td><input type="number" inputmode="decimal" value="${esc(s.ft)}" onchange="setStor('${a.id}',${i},'ft',this.value)"></td><td><input type="number" inputmode="numeric" value="${esc(s.loops)}" onchange="setStor('${a.id}',${i},'loops',this.value)"></td><td><input value="${esc(s.note)}" onchange="setStor('${a.id}',${i},'note',this.value)"></td><td><button class="btn sm red" onclick="delStor('${a.id}',${i})">✕</button></td></tr>`}).join('');
+ const tot=(a.storage||[]).reduce((t,s)=>t+num(s.ft),0);
+ return `<div class="sec">Cable storage<span class="sp"></span><span class="mut" style="text-transform:none">${tot?ft(tot)+' here':''}</span></div>${rows?`<table class="t"><tr><th>Cable</th><th style="width:70px">Feet</th><th style="width:52px">Loops</th><th>Note</th><th></th></tr>${rows}</table>`:'<div class="mut">Storage entries add to the cable\'s total length.</div>'}<div class="btns"><button class="btn sm" onclick="addStor('${a.id}')">＋ Add storage</button></div>`;
+}
+function addStor(id){const a=S.asset[id];const c=assetCables(id)[0]||live(S.cable)[0];if(!c)return toast('No cables yet');(a.storage??=[]).push({id:uid(),cid:c.id,ft:'',loops:'',note:''});save(a);refreshView()}
+function setStor(id,i,f,v){const a=S.asset[id];a.storage[i][f]=f==='cid'||f==='note'?v:(v===''?'':Number(v));save(a);if(f!=='note')refreshView()}
+function delStor(id,i){const a=S.asset[id];a.storage.splice(i,1);save(a);refreshView()}
+
+/* ---- panels / ports ---- */
+function portId(a,t,i){return `${a.code||a.name}-${t.label}${pad2(i)}`}
+function panelSection(a){
+ if(a.pgLoc){const l=pgLoc(a.pgLoc);if(l)return pgPanelSection(a,l);}
+ const p=a.panel||{};
+ let h=`<div class="sec">Panel documentation<span class="sp"></span><a class="mut" style="text-transform:none" href="${esc(CFG.pguide)}" target="_blank">Panel Guide ↗</a></div>${pgLinkBox(a)}<div class="grid">
+ <label class="f">Rack<input value="${esc(p.rack||'')}" onchange="setP('${a.id}','panel.rack',this.value)"></label><label class="f">RU<input value="${esc(p.ru||'')}" onchange="setP('${a.id}','panel.ru',this.value)"></label>
+ <label class="f">Panel model<input value="${esc(p.model||'')}" onchange="setP('${a.id}','panel.model',this.value)"></label><label class="f">Room / location<input value="${esc(p.room||'')}" onchange="setP('${a.id}','panel.room',this.value)"></label></div>`;
+ for(const [ti,t] of (a.terms||[]).entries()){
+  let ports='';for(let i=1;i<=t.n;i++){const pt=t.ports[i]||{};const c=pt.cid&&S.cable[pt.cid];ports+=`<div class="port" onclick="portDialog('${a.id}',${ti},${i})" title="${esc(portId(a,t,i))}"><div class="hd" style="background:${TIA[(i-1)%12]};${(i-1)%12===5?'color:#333':''}">${i}</div><div class="bd st-${pt.st||'Spare'}">${pt.fib?'F'+pt.fib:''}${c?'<br>'+esc((c.cableId||'').slice(-8)):''}${pt.cir?'<br>'+esc(pt.cir):''}</div></div>`}
+  h+=`<div class="card"><div class="row"><b class="grow">Terminal ${esc(t.label)} · ${t.n} ${esc(t.conn)}</b><select class="btn sm" onchange="setTerm('${a.id}',${ti},'n',+this.value)">${opts([6,12,24],t.n)}</select><select class="btn sm" onchange="setTerm('${a.id}',${ti},'conn',this.value)">${opts(['LC','SC','ST','MPO'],t.conn)}</select><button class="btn sm" onclick="landDialog('${a.id}',${ti})">Land cable</button><button class="btn sm red" onclick="delTerm('${a.id}',${ti})">✕</button></div><div class="ports">${ports}</div></div>`;
+ }
+ h+=`<div class="btns"><button class="btn sm" onclick="addTerm('${a.id}')">＋ Terminal</button></div><div class="mut">Tap a port to document it; tap 🔎 Trace in the port to follow the fiber.</div>`;
+ return h;
+}
+function addTerm(id){const a=S.asset[id];(a.terms??=[]).push({id:uid(),label:String.fromCharCode(65+a.terms.length),n:12,conn:'LC',ports:{}});save(a);refreshView()}
+function setTerm(id,ti,f,v){const a=S.asset[id];a.terms[ti][f]=v;save(a);refreshView()}
+function delTerm(id,ti){if(!confirm('Remove this terminal and its port records?'))return;const a=S.asset[id];a.terms.splice(ti,1);a.terms.forEach((t,i)=>t.label=String.fromCharCode(65+i));save(a);refreshView()}
+function portDialog(id,ti,i){
+ const a=S.asset[id],t=a.terms[ti],p=t.ports[i]||{};const cabs=assetCables(id);
+ modal(`<h3>Port ${esc(portId(a,t,i))}</h3><div class="grid">
+ <label class="f">Status<select id="pSt">${opts(PST,p.st||'Spare')}</select></label>
+ <label class="f">Circuit ID<input id="pCir" value="${esc(p.cir||'')}"></label>
+ <label class="f">Cable<select id="pCid"><option value="">—</option>${cabs.map(c=>`<option value="${c.id}"${c.id===p.cid?' selected':''}>${esc(c.cableId)}</option>`).join('')}</select></label>
+ <label class="f">Fiber #<input id="pFib" type="number" inputmode="numeric" value="${esc(p.fib||'')}"></label>
+ <label class="f full">Far end / destination<input id="pDest" value="${esc(p.dest||'')}"></label>
+ <label class="f full">Notes<input id="pNote" value="${esc(p.note||'')}"></label></div>
+ ${p.fib?`<div class="mut" style="margin-top:6px">Fiber ${p.fib}: ${TIAN[(p.fib-1)%12]} in ${TIAN[Math.floor((p.fib-1)/12)%12]} tube</div>`:''}
+ <div class="btns"><button class="btn pri" onclick="savePort('${id}',${ti},${i})">Save</button><button class="btn" onclick="savePort('${id}',${ti},${i},1)">🔎 Trace fiber</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+}
+function savePort(id,ti,i,trace){const a=S.asset[id];const p={st:$('#pSt').value,cir:$('#pCir').value,cid:$('#pCid').value,fib:$('#pFib').value?Number($('#pFib').value):'',dest:$('#pDest').value,note:$('#pNote').value};a.terms[ti].ports[i]=p;save(a);closeModal();refreshView();if(trace)showTrace(id,ti,i)}
+function landDialog(id,ti){const a=S.asset[id];const cabs=assetCables(id);if(!cabs.length)return toast('Connect a cable to this panel first');
+ modal(`<h3>Land cable on Terminal ${esc(a.terms[ti].label)}</h3><div class="grid"><label class="f full">Cable<select id="lC">${cabs.map(c=>`<option value="${c.id}">${esc(c.cableId)} (${fCount(c)}F)</option>`).join('')}</select></label><label class="f">First fiber<input id="lF" type="number" value="1"></label><label class="f">First port<input id="lP" type="number" value="1"></label><label class="f">Count<input id="lN" type="number" value="${a.terms[ti].n}"></label><label class="f">Set status<select id="lS">${opts(['(keep)',...PST],'(keep)')}</select></label></div><div class="btns"><button class="btn pri" onclick="doLand('${id}',${ti})">Fill ports</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function doLand(id,ti){const a=S.asset[id],t=a.terms[ti];const cid=$('#lC').value,f0=+$('#lF').value,p0=+$('#lP').value,n=+$('#lN').value,st=$('#lS').value;for(let k=0;k<n&&p0+k<=t.n;k++){const p=t.ports[p0+k]||{};p.cid=cid;p.fib=f0+k;if(st!=='(keep)')p.st=st;t.ports[p0+k]=p}save(a);closeModal();refreshView()}
+
+/* ---- splice ---- */
+function spliceSection(a){
+ const sp=a.splice??={order:[],dir:{},rows:[]};const legs=spliceLegs(a);
+ let h=pgSpliceBox(a)+`<div class="sec">Cables in enclosure (${legs.length})</div>`;
+ h+=legs.length?`<table class="t"><tr><th>#</th><th>Cable</th><th>Dir</th><th>End location</th><th></th></tr>${legs.map((l,k)=>`<tr><td><b>C${l.n}</b></td><td><span class="fc" style="background:${fcColor(l.c)}"></span>${esc(l.c.cableId)}<div class="mut">${fCount(l.c)}F${l.c.path[0].a!==a.id&&l.c.path[l.c.path.length-1].a!==a.id?' · pass-through':''}</div></td><td><select onchange="setLegDir('${a.id}','${l.key}',this.value)">${opts(['',...DIRS],sp.dir[l.key]||'',['Auto ('+dir8(l.brg)+')',...DIRS])}</select></td><td>${l.end?esc(l.end.name):'<span class="mut">open end</span>'}</td><td style="white-space:nowrap"><button class="btn sm" onclick="moveLeg('${a.id}','${l.key}',-1)">▲</button><button class="btn sm" onclick="moveLeg('${a.id}','${l.key}',1)">▼</button></td></tr>`).join('')}</table>`:'<div class="mut">Draw cables to this splice (tap it while drawing). Shape changes with the count: 2 diamond, 3 triangle, 4 square, 5 pentagon, 6 hexagon.</div>';
+ h+=`<div class="grid" style="margin-top:8px"><label class="f">Tray count<input type="number" value="${esc(sp.trays||'')}" onchange="setP('${a.id}','splice.trays',this.value)"></label><label class="f">Mounting<select onchange="setP('${a.id}','splice.mount',this.value)">${opts(['','Vault','Handhole','Pedestal','Aerial strand','Cabinet','Building'],sp.mount||'')}</select></label></div>`;
+ h+=`<div class="sec">Splice table (${(sp.rows||[]).length} fibers)</div>`;
+ const legOpt=v=>`<option value="">—</option>`+legs.map(l=>`<option value="${l.key}"${l.key===v?' selected':''}>C${l.n}</option>`).join('');
+ if((sp.rows||[]).length){h+=`<div style="max-height:340px;overflow:auto"><table class="t"><tr><th>Tray</th><th>In</th><th>F</th><th>Out</th><th>F</th><th>Type</th><th>dB</th><th></th></tr>${sp.rows.map((r,i)=>`<tr><td><input value="${esc(r.tray??'')}" onchange="setRow('${a.id}',${i},'tray',this.value)" style="width:34px"></td><td><select onchange="setRow('${a.id}',${i},'inLeg',this.value)">${legOpt(r.inLeg)}</select></td><td><input type="number" value="${esc(r.inF??'')}" onchange="setRow('${a.id}',${i},'inF',this.value,1)" style="width:42px;border-left:5px solid ${r.inF?TIA[(r.inF-1)%12]:'#ccc'}"></td><td><select onchange="setRow('${a.id}',${i},'outLeg',this.value)">${legOpt(r.outLeg)}</select></td><td><input type="number" value="${esc(r.outF??'')}" onchange="setRow('${a.id}',${i},'outF',this.value,1)" style="width:42px;border-left:5px solid ${r.outF?TIA[(r.outF-1)%12]:'#ccc'}"></td><td><select onchange="setRow('${a.id}',${i},'kind',this.value)">${opts(['Spliced','Pass','Cut','Spare','Drop'],r.kind||'Spliced')}</select></td><td><input type="number" step="0.01" value="${esc(r.loss??'')}" onchange="setRow('${a.id}',${i},'loss',this.value,1)" style="width:48px;${num(r.loss)>0.15?'color:#dc2626;font-weight:700':''}"></td><td><button class="btn sm red" onclick="delRow('${a.id}',${i})">✕</button></td></tr>`).join('')}</table></div>`}
+ h+=`<div class="btns"><button class="btn sm" onclick="fillDialog('${a.id}')">1:1 fill</button><button class="btn sm" onclick="tapDialog('${a.id}')">🚦 Signal tap</button><button class="btn sm" onclick="addRow('${a.id}')">＋ Row</button>${(sp.rows||[]).length?`<button class="btn sm red" onclick="if(confirm('Clear all splice rows?')){S.asset['${a.id}'].splice.rows=[];save(S.asset['${a.id}']);refreshView()}">Clear</button>`:''}</div>`;
+ return h;
+}
+function setLegDir(id,key,v){const a=S.asset[id];a.splice.dir??={};if(v)a.splice.dir[key]=v;else delete a.splice.dir[key];save(a);render();refreshView()}
+function moveLeg(id,key,d){const a=S.asset[id];const keys=spliceLegs(a).map(l=>l.key);const i=keys.indexOf(key),j=i+d;if(j<0||j>=keys.length)return;[keys[i],keys[j]]=[keys[j],keys[i]];a.splice.order=keys;save(a);refreshView()}
+function setRow(id,i,f,v,n){const a=S.asset[id];a.splice.rows[i][f]=n?(v===''?'':Number(v)):v;save(a);if(n||f==='kind')refreshView()}
+function delRow(id,i){const a=S.asset[id];a.splice.rows.splice(i,1);save(a);refreshView()}
+function addRow(id){const a=S.asset[id];const rows=a.splice.rows??=[];const last=rows[rows.length-1]||{};rows.push({tray:last.tray||1,inLeg:last.inLeg||'',inF:last.inF?last.inF+1:1,outLeg:last.outLeg||'',outF:last.outF?last.outF+1:1,kind:'Spliced',loss:''});save(a);refreshView()}
+function fillDialog(id){const a=S.asset[id];const legs=spliceLegs(a);if(legs.length<2)return toast('Need at least 2 cables in the enclosure');const o=legs.map(l=>`<option value="${l.key}">C${l.n} · ${esc(l.c.cableId)}</option>`).join('');
+ modal(`<h3>1:1 fill</h3><div class="grid"><label class="f full">In (side A)<select id="fA">${o}</select></label><label class="f full">Out (side B)<select id="fB">${legs.map((l,k)=>`<option value="${l.key}"${k===1?' selected':''}>C${l.n} · ${esc(l.c.cableId)}</option>`).join('')}</select></label><label class="f">From fiber<input id="f0" type="number" value="1"></label><label class="f">To fiber<input id="f1" type="number" value="${fCount(legs[0].c)}"></label><label class="f">Type<select id="fK">${opts(['Spliced','Pass'],'Spliced')}</select></label><label class="f">Fibers per tray<input id="fT" type="number" value="12"></label></div><div class="btns"><button class="btn pri" onclick="doFill('${id}')">Fill</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function doFill(id){const a=S.asset[id];const A=$('#fA').value,B=$('#fB').value,f0=+$('#f0').value,f1=+$('#f1').value,k=$('#fK').value,tp=+$('#fT').value||12;const rows=a.splice.rows??=[];for(let f=f0;f<=f1;f++){const ex=rows.findIndex(r=>(r.inLeg===A&&r.inF===f));const row={tray:Math.ceil(f/tp),inLeg:A,inF:f,outLeg:B,outF:f,kind:k,loss:''};if(ex>=0)rows[ex]=row;else rows.push(row)}save(a);closeModal();refreshView()}
+function tapDialog(id){const a=S.asset[id];const legs=spliceLegs(a);if(legs.length<3)return toast('A signal tap needs 3 cables: input, output and the drop');const o=k=>legs.map((l,i)=>`<option value="${l.key}"${i===k?' selected':''}>C${l.n} · ${esc(l.c.cableId)}</option>`).join('');
+ modal(`<h3>🚦 Signal tap</h3><p class="mut">Dedicated pair from input and output into the drop: A1→drop 1, A2→drop 2, B1→drop 3, B2→drop 4.</p><div class="grid"><label class="f full">Input (A)<select id="tA">${o(0)}</select></label><label class="f full">Output (B)<select id="tB">${o(1)}</select></label><label class="f full">Drop<select id="tD">${o(2)}</select></label><label class="f">Pair<input id="tP" value="7,8"></label><label class="f">Sides<select id="tS">${opts(['both','A only','B only'],'both')}</select></label></div><div class="btns"><button class="btn pri" onclick="doTap('${id}')">Add rows</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function doTap(id){const a=S.asset[id];const A=$('#tA').value,B=$('#tB').value,D=$('#tD').value,[p1,p2]=$('#tP').value.split(/[ ,]+/).map(Number),s=$('#tS').value;const rows=a.splice.rows??=[];let d=1;const add=(leg,f)=>{rows.push({tray:'T',inLeg:leg,inF:f,outLeg:D,outF:d++,kind:'Drop',loss:''})};if(s!=='B only'){add(A,p1);add(A,p2)}else d=3;if(s!=='A only'){add(B,p1);add(B,p2)}save(a);closeModal();refreshView()}
+
+/* ---- fiber trace ---- */
+function traceFrom(aid,cid,fib){
+ // returns steps from panel asset aid out along cable cid fiber fib
+ const steps=[];let cur={a:aid,cid,fib},guard=0,loss=0;
+ while(guard++<60){
+  const c=S.cable[cur.cid];if(!c||c.deleted){steps.push({t:'end',txt:'Cable missing'});break}
+  let i=c.path.findIndex(v=>v.a===cur.a);if(i<0){steps.push({t:'end',txt:'Cable not connected here'});break}
+  let d=cur.d||(i===0?1:(i===c.path.length-1?-1:1));
+  steps.push({t:'cable',c,fib:cur.fib});
+  let found=false;
+  for(let j=i+d;j>=0&&j<c.path.length;j+=d){
+   const v=c.path[j];const a=v.a&&S.asset[v.a];if(!a||a.deleted)continue;
+   const isEnd=j===0||j===c.path.length-1;
+   if(a.type==='splice'){
+    const backKey=c.id+':'+(-d);const rows=(a.splice&&a.splice.rows)||[];
+    const r=rows.find(r=>r.inLeg===backKey&&r.inF===cur.fib)||rows.find(r=>r.outLeg===backKey&&r.outF===cur.fib);
+    if(r){
+     const fwd=r.inLeg===backKey;const oLeg=fwd?r.outLeg:r.inLeg,oF=fwd?r.outF:r.inF;
+     if(r.kind==='Cut'||r.kind==='Spare'){steps.push({t:'splice',a,txt:`${r.kind} at tray ${r.tray??''}`});steps.push({t:'end',txt:'Fiber not continued'});found=true;break}
+     if(r.kind==='Pass'&&!isEnd){steps.push({t:'splice',a,txt:'Pass-through (express)'});continue}
+     const [ocid,od]=String(oLeg).split(':');loss+=num(r.loss);
+     steps.push({t:'splice',a,txt:`Tray ${r.tray??''} · F${cur.fib} → C${spliceLegs(a).find(l=>l.key===oLeg)?.n||'?'} F${oF}${r.loss!==''&&r.loss!=null?' · '+r.loss+' dB':''}${r.kind==='Drop'?' · drop':''}`});
+     cur={a:a.id,cid:ocid,fib:oF,d:Number(od)};found=true;break;
+    }
+    if(!isEnd){steps.push({t:'splice',a,txt:'No splice record · assumed pass-through'});continue}
+    steps.push({t:'splice',a,txt:'No splice record for this fiber'});steps.push({t:'end',txt:'Trace stops'});found=true;cur=null;break;
+   }
+   if(isEnd){
+    if(TYPES[a.type].panel){const port=panelPorts(a).find(p=>p.cid===c.id&&Number(p.fib)===Number(cur.fib));
+     steps.push({t:'endpanel',a,txt:port?`Port ${port.id} · ${port.st||''}${port.cir?' · '+port.cir:''}`:'Not landed on a port'});}
+    else steps.push({t:'endpanel',a,txt:'Cable ends here'});
+    found=true;cur=null;break;
+   }
+  }
+  if(!found){steps.push({t:'end',txt:'Open cable end'});break}
+  if(!cur)break;
+ }
+ return {steps,loss};
+}
+function showTrace(id,ti,i){const a=S.asset[id],t=a.terms[ti],p=t.ports[i]||{};showTraceCF(a,p.cid,p.fib,portId(a,t,i),p.cir)}
+function showTraceCF(a,cid,fib,label,cir){
+ if(!cid||!fib)return toast('Set the port\'s cable and fiber # first');
+ const id=a.id;const {steps,loss}=traceFrom(id,cid,Number(fib));
+ let h=`<h3>🔎 Trace from ${esc(label)}</h3><div class="card"><b>${esc(a.name)}</b> · ${esc(label)}${cir?' · '+esc(cir):''}</div>`;
+ for(const s of steps){
+  if(s.t==='cable'){const l=cableLen(s.c);h+=`<div style="border-left:4px solid ${fcColor(s.c)};margin:4px 0 4px 10px;padding:4px 10px"><b>${esc(s.c.cableId)}</b> · fiber ${s.fib} (${TIAN[(s.fib-1)%12]} / ${TIAN[Math.floor((s.fib-1)/12)%12]} tube)<div class="mut">${ft(l.total)}</div></div>`}
+  else if(s.t==='splice')h+=`<div class="card" style="background:#f5f3ff">${shapeSvg('splice',16,s.a)} <b>${esc(s.a.code||s.a.name)}</b> · ${esc(s.txt)}</div>`;
+  else if(s.t==='endpanel')h+=`<div class="card" style="background:#ecfdf5">${shapeSvg(s.a.type,16,s.a)} <b>${esc(s.a.name)}</b> · ${esc(s.txt)}</div>`;
+  else h+=`<div class="card" style="background:#fef2f2">${esc(s.txt)}</div>`;
+ }
+ h+=`<div class="mut">Total recorded splice loss: <b>${loss.toFixed(2)} dB</b></div><div class="btns"><button class="btn" onclick="closeModal()">Close</button></div>`;
+ modal(h);
+}
+
+/* ---- damage / repair log ---- */
+function logSection(r){
+ const L=r.log||[];
+ return `<div class="sec">Damage / repair log (${L.length})</div>${L.slice().reverse().map(e=>{const i=L.indexOf(e);return `<div class="card" style="border-left:4px solid ${e.status==='Closed'?'#16a34a':'#dc2626'}"><div class="row"><b class="grow">${esc(e.type)} · ${esc(e.date)}</b><span class="tag">${esc(e.status)}</span><button class="btn sm" onclick="logDialog('${r.id}',${i})">Edit</button></div><div>${esc(e.desc)}</div><div class="mut">${esc(e.who||'')}${e.ticket?' · ticket '+esc(e.ticket):''}</div></div>`}).join('')}<div class="btns"><button class="btn sm" onclick="logDialog('${r.id}',-1)">＋ Log entry</button></div>`;
+}
+function logDialog(id,i){const r=getRec(id);const e=i>=0?r.log[i]:{date:new Date().toISOString().slice(0,10),type:'Damage',status:'Open',who:CFG.tech};
+ modal(`<h3>${i>=0?'Edit':'New'} log entry · ${esc(r.name||r.cableId)}</h3><div class="grid"><label class="f">Date<input id="eD" type="date" value="${esc(e.date)}"></label><label class="f">Type<select id="eT">${opts(LOGTYPES,e.type)}</select></label><label class="f">Status<select id="eS">${opts(['Open','Closed'],e.status)}</select></label><label class="f">Ticket #<input id="eK" value="${esc(e.ticket||'')}"></label><label class="f full">Who<input id="eW" value="${esc(e.who||'')}"></label><label class="f full">Description<textarea id="eX">${esc(e.desc||'')}</textarea></label></div><div class="btns"><button class="btn pri" onclick="saveLog('${id}',${i})">Save</button>${i>=0?`<button class="btn red" onclick="if(confirm('Delete entry?')){getRec('${id}').log.splice(${i},1);save(getRec('${id}'));closeModal();refreshView();render()}">Delete</button>`:''}<button class="btn" onclick="closeModal()">Cancel</button></div><p class="mut">Add photos of the damage or repair in the Photos & files section below.</p>`)}
+function saveLog(id,i){const r=getRec(id);const e={id:i>=0?r.log[i].id:uid(),date:$('#eD').value,type:$('#eT').value,status:$('#eS').value,ticket:$('#eK').value,who:$('#eW').value,desc:$('#eX').value};(r.log??=[]);if(i>=0)r.log[i]=e;else r.log.push(e);save(r);closeModal();refreshView();render()}
+
+/* ---- files / photos ---- */
+function filesOf(pid){return live(S.file).filter(f=>f.parent===pid).sort((a,b)=>a.ts-b.ts)}
+function filesSection(r){
+ const fs=filesOf(r.id);
+ return `<div class="sec">Photos & files (${fs.length})</div><div class="thumbs">${fs.map(f=>`<div onclick="viewFile('${f.id}')" id="th_${f.id}">${f.kind==='photo'?'':esc((f.kind==='otdr'?'📈 ':'📄 ')+f.name)}${f.driveId?'':'<span class="q">queued</span>'}</div>`).join('')}</div>
+ <div class="btns"><button class="btn" onclick="pickFiles('${r.id}',1)">📷 Take photo</button><button class="btn" onclick="pickFiles('${r.id}',0)">🖼 Add photos</button><button class="btn" onclick="pickFiles('${r.id}',2)">📈 OTDR / PDF</button>${CFG.pgUrl?`<button class="btn" onclick="openInbox('${r.id}')">📥 OTDR inbox</button>`:''}</div>`;
+}
+async function fillThumbs(){for(const f of live(S.file)){const el=document.getElementById('th_'+f.id);if(!el||f.kind!=='photo'||el.querySelector('img'))continue;const b=await IDB.get('blob',f.id);const src=b&&(b.thumb||b.data)||f.thumb||(f.driveId?`https://drive.google.com/thumbnail?id=${f.driveId}&sz=w400`:'');if(src){const img=new Image();img.src=src;el.prepend(img)}}}
+new MutationObserver(()=>fillThumbs()).observe(document.getElementById('sheetBody'),{childList:true});
+function pickFiles(pid,mode){const fi=$('#fileIn');fi.value='';fi.multiple=mode!==1;fi.accept=mode===2?'.sor,.trc,.pdf,.msor,.json,.txt,application/pdf,*/*':'image/*';if(mode===1)fi.setAttribute('capture','environment');else fi.removeAttribute('capture');fi.onchange=()=>addFiles(pid,[...fi.files],mode===2);fi.click()}
+function resizeImg(file,max,q=.82){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};img.onerror=rej;img.src=u})}
+const readDataUrl=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+async function addFiles(pid,files,otdr){
+ const loc=ME&&Date.now()-ME.ts<120000?ME:null;
+ for(const file of files){
+  if(file.size>45e6){toast(file.name+' is over 45 MB');continue}
+  const isImg=/^image\//.test(file.type)&&!otdr;const id=uid();
+  let data,thumb;
+  if(isImg){data=await resizeImg(file,1800);thumb=await resizeImg(file,360,.7)}else data=await readDataUrl(file);
+  const m=file.name.match(/(?:fiber|fib|_f|-f|\bf)[ _-]?(\d{1,3})/i);
+  const rec={id,t:'file',parent:pid,kind:isImg?'photo':(/\.(sor|trc|msor)$/i.test(file.name)||otdr?'otdr':'doc'),name:isImg?(file.name||'photo.jpg').replace(/\.\w+$/,'.jpg'):file.name,mime:isImg?'image/jpeg':(file.type||'application/octet-stream'),caption:'',fiber:m?Number(m[1]):'',lat:loc?loc.lat:null,lng:loc?loc.lng:null,ts:Date.now()};
+  await IDB.put('blob',{data,thumb},id);save(rec);
+ }
+ refreshView();toast(files.length+' file(s) saved'+(CFG.url?' · will upload on sync':''));
+}
+async function viewFile(id){const f=S.file[id];const b=await IDB.get('blob',id);const src=b&&b.data;
+ modal(`<h3>${esc(f.name)}</h3>${f.kind==='photo'?`<img src="${src||b?.thumb||(f.driveId?`https://drive.google.com/thumbnail?id=${f.driveId}&sz=w1600`:'')}" style="width:100%;border-radius:8px">`:''}<div class="grid" style="margin-top:8px"><label class="f full">Caption<input value="${esc(f.caption||'')}" onchange="setF('${id}','caption',this.value)"></label>${f.kind==='otdr'?`<label class="f">Fiber #<input type="number" value="${esc(f.fiber||'')}" onchange="setF('${id}','fiber',this.value,'n')"></label>`:''}</div><div class="mut">${new Date(f.ts).toLocaleString()}${f.lat?` · ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}`:''} · ${f.driveId?'in Drive':'waiting to upload'}</div><div class="btns">${f.url?`<a class="btn" href="${esc(f.url)}" target="_blank">Open in Drive ↗</a>`:''}${src&&f.kind!=='photo'?`<a class="btn" href="${src}" download="${esc(f.name)}">Download</a>`:''}<button class="btn red" onclick="if(confirm('Delete this file?')){delRec('${id}',1);closeModal()}">Delete</button><button class="btn" onclick="closeModal()">Close</button></div>`)}
+
+
+/* ================= Panel Guide link (shared records via the Panel Guide's own backend) ================= */
+const PG={locs:[],cables:[],dirty:new Set(),loaded:false};
+const PG_ST=['','ACTIVE','SPARE','DARK','RESERVED','DAMAGED'];
+const PG_COL={ACTIVE:'#C6EFCE',SPARE:'#DDEBF7',DARK:'#D9D9D9',RESERVED:'#FFEB9C',DAMAGED:'#FFC7CE'};
+const UI={pgPanel:{}};
+async function pgLoad(){const c=await IDB.get('kv','pg');if(c){PG.locs=c.locs||[];PG.cables=c.cables||[];PG.dirty=new Set(c.dirty||[]);PG.loaded=!!(c.locs||[]).length}}
+function pgSave(){IDB.put('kv',{locs:PG.locs,cables:PG.cables,dirty:[...PG.dirty]},'pg')}
+const pgLoc=id=>PG.locs.find(l=>l.id===id&&!l.deleted);
+const pgLive=()=>PG.locs.filter(l=>!l.deleted);
+const pgLinked=()=>new Set(live(S.asset).map(a=>a.pgLoc).filter(Boolean));
+const pgSplLinked=()=>new Set(live(S.asset).map(a=>a.pgSpl&&a.pgSpl.id).filter(Boolean));
+const pgNow=()=>new Date().toISOString();
+const pgToday=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+async function pgApi(action,payload){
+ if(action==='list'){const r=await fetch(`${CFG.pgUrl}?action=list&key=${encodeURIComponent(CFG.pgKey)}`,{redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'Panel Guide error');return j}
+ const r=await fetch(CFG.pgUrl,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:CFG.pgKey},payload))});
+ const j=await r.json();if(!j.ok)throw new Error(j.error||'Panel Guide error');return j}
+function pgTouch(l){l.updatedAt=pgNow();PG.dirty.add(l.id);pgSave();scheduleSync()}
+async function pgSync(){
+ if(!CFG.pgUrl||!CFG.pgKey)return;
+ const remote=(await pgApi('list')).locations||[];
+ const rmap=new Map(remote.map(r=>[r.id,r]));
+ const todo=[...PG.dirty];let k=0;
+ for(const id of todo){
+  k++;if(todo.length>3)chip(`Panel Guide ${k}/${todo.length}`,'busy');
+  const l=PG.locs.find(x=>x.id===id);if(!l){PG.dirty.delete(id);continue}
+  const r=rmap.get(id);if(r&&String(r.updatedAt)>String(l.updatedAt)){PG.dirty.delete(id);continue} // newer edit in the Panel Guide wins
+  const c=Object.assign({},l);delete c.dirty;delete c.trash;
+  await pgApi('upsert',{location:c});PG.dirty.delete(id);rmap.set(id,c);if(k%10===0)pgSave();
+ }
+ PG.locs=[];PG.cables=[];for(const r of rmap.values())(r.kind==='cable'?PG.cables:PG.locs).push(r);
+ PG.loaded=true;pgSave();
+}
+const pgCount=m=>+m.count||(m.ports||[]).length;
+const pgStLabel=s=>{s=String(s||'').toUpperCase();return s?s[0]+s.slice(1).toLowerCase():''};
+function pgPortId(a,l,p,m,i){return `${a.code||a.name}-${l.panels.length>1?'P'+(l.panels.indexOf(p)+1):''}${m.letter}${pad2(i)}`}
+function panelPorts(a){
+ const out=[];const l=a.pgLoc&&pgLoc(a.pgLoc);
+ if(l){(l.panels||[]).forEach(p=>(p.modules||[]).forEach(m=>{const n=pgCount(m);for(let i=1;i<=n;i++){const pt=(m.ports||[])[i-1]||{};const mp=(a.pmap||{})[p.id+':'+m.letter+':'+i]||{};out.push({term:m.letter,i,id:pgPortId(a,l,p,m,i),st:pgStLabel(pt.s),cir:(m.circuits||[])[Math.floor((i-1)/2)]||'',cid:mp.cid||'',fib:mp.fib||''})}}))}
+ else (a.terms||[]).forEach(t=>{for(let i=1;i<=t.n;i++){const pt=t.ports[i]||{};out.push({term:t.label,i,id:portId(a,t,i),st:pt.st||'',cir:pt.cir||'',cid:pt.cid||'',fib:pt.fib||''})}});
+ return out;
+}
+/* --- link box on an unlinked panel asset --- */
+function pgLinkBox(a){
+ if(!CFG.pgUrl)return '';
+ if(!PG.loaded)return `<div class="card mut">Panel Guide not loaded yet. Tap the sync chip.</div>`;
+ const used=pgLinked();const near=pgLive().filter(l=>!used.has(l.id)).map(l=>({l,d:(l.lat!==''&&l.lng!==''&&!isNaN(parseFloat(l.lat)))?hav(a,{lat:+l.lat,lng:+l.lng}):1e9})).sort((x,y)=>x.d-y.d||x.l.name.localeCompare(y.l.name));
+ return `<div class="card" style="background:#eef6ff;border-color:#bcd7f5"><b>Share with the Panel Guide</b><div class="mut">Link this asset to a Panel Guide location so panels, terminals and ports are one record in both apps.</div><div class="row" style="margin-top:6px"><select class="btn grow" id="pgPick"><option value="">Choose a Panel Guide location…</option>${near.map(x=>`<option value="${x.l.id}">${esc(x.l.name)}${x.d<1e9?' · '+ft(x.d*M2FT):''}</option>`).join('')}</select><button class="btn sm pri" onclick="pgLinkAsset('${a.id}',$('#pgPick').value)">Link</button></div><div class="btns"><button class="btn sm" onclick="pgCreateFrom('${a.id}')">＋ Create it in the Panel Guide</button></div></div>`;
+}
+function pgLinkAsset(id,lid){
+ if(!lid)return toast('Choose a location');const a=S.asset[id],l=pgLoc(lid);if(!l)return;
+ if(pgLinked().has(lid))return toast('Already linked to another asset');
+ a.pgLoc=lid;if(!a.pmap)a.pmap={};
+ if(l.lat===''||l.lng===''||l.lat==null){l.lat=a.lat.toFixed(6);l.lng=a.lng.toFixed(6);pgTouch(l)}
+ if(!a.code||a.codeAuto){if(l.code){a.code=String(l.code).toUpperCase();a.codeAuto=false}}
+ save(a);renameCablesAt(a.id);index();render();refreshView();toast('Linked to '+esc(l.name));
+}
+function pgUnlink(id){if(!confirm('Unlink from the Panel Guide? The Panel Guide location stays as it is.'))return;const a=S.asset[id];delete a.pgLoc;save(a);render();refreshView()}
+const pgMapSt={Active:'ACTIVE',Spare:'SPARE',Reserved:'RESERVED',Damaged:'DAMAGED',Dark:'DARK',Patched:'ACTIVE'};
+function pgModule(letter,count,conn){return {letter,to:'',count,conn,ports:Array.from({length:count},()=>({s:'',p:'',l:'',d:''})),circuits:Array(Math.ceil(count/2)).fill('')}}
+function pgCreateFrom(id,quiet){
+ const a=S.asset[id];
+ if(!quiet&&pgLive().some(l=>l.name.toLowerCase()===a.name.toLowerCase())&&!confirm(`The Panel Guide already has a location named "${a.name}". Create another?`))return;
+ const pid=uid();a.pmap=a.pmap||{};
+ const mods=(a.terms||[]).length?a.terms.map(t=>{const m=pgModule(t.label,t.n,t.conn==='LC'||t.conn==='SC'?t.conn:'LC');for(let i=1;i<=t.n;i++){const pt=t.ports[i];if(!pt)continue;m.ports[i-1].s=pgMapSt[pt.st]||'';if(pt.dest)m.ports[i-1].p=pt.dest;if(pt.cid)a.pmap[pid+':'+t.label+':'+i]={cid:pt.cid,fib:pt.fib||''};if(pt.cir&&!m.circuits[Math.floor((i-1)/2)])m.circuits[Math.floor((i-1)/2)]=pt.cir}return m}):[pgModule('A',12,'LC')];
+ const l={id:uid(),name:a.name,address:'',notes:a.notes||'',lat:a.lat.toFixed(6),lng:a.lng.toFixed(6),code:a.code||'',panels:[{id:pid,name:'Panel 1',systemId:'',module:(a.panel&&a.panel.model)||'',datt:'',type:'',date:pgToday(),tech:CFG.tech||'',modules:mods}],splices:[],attachments:[],updatedAt:pgNow()};
+ PG.locs.push(l);PG.loaded=true;a.pgLoc=l.id;
+ if(quiet){l.updatedAt=pgNow();PG.dirty.add(l.id);save(a,1);return}
+ pgTouch(l);save(a);index();render();refreshView();toast('Created in the Panel Guide');
+}
+function pgCreateAll(type){
+ if(!CFG.pgUrl)return toast('Connect the Panel Guide in Settings first');
+ const list=live(S.asset).filter(a=>a.type===type&&!a.pgLoc);if(!list.length)return toast('Every '+TYPES[type].l+' is already linked');
+ const dup=list.filter(a=>pgLive().some(l=>l.name.toLowerCase()===a.name.toLowerCase()));
+ if(!confirm(`Create ${list.length} Panel Guide location(s) from ${TYPES[type].l} assets?${dup.length?`\n${dup.length} already have a Panel Guide location with the same name; those will be linked to it instead.`:''}\n\nEach one becomes its own tab in the Google Sheet. Uploading takes a few seconds per site, so keep the app open until the chip says Synced.`))return;
+ let made=0,linked=0;
+ for(const a of list){const ex=pgLive().find(l=>l.name.toLowerCase()===a.name.toLowerCase()&&!pgLinked().has(l.id));if(ex){a.pgLoc=ex.id;save(a,1);linked++}else{pgCreateFrom(a.id,1);made++}}
+ pgSave();index();render();refreshView();scheduleSync();toast(`${made} created, ${linked} linked · uploading to the Panel Guide`);
+}
+/* --- shared panel editor --- */
+function pgPanelSection(a,l){
+ const pi=Math.min(UI.pgPanel[a.id]||0,Math.max(0,l.panels.length-1));const p=l.panels[pi];
+ let h=`<div class="sec">Panel documentation<span class="sp"></span><span class="tag" style="background:#dcfce7;color:#166534">Shared with Panel Guide</span></div>
+ <div class="card" style="background:#f0fdf4;border-color:#bbf7d0"><div class="row"><div class="grow"><b>${esc(l.name)}</b><div class="mut">${l.panels.length} panel(s) · ${(l.splices||[]).length} splice(s) · edits here save to the Panel Guide${PG.dirty.has(l.id)?' · <b style="color:#b45309">waiting to sync</b>':''}</div></div><a class="btn sm" href="${esc(CFG.pguide)}" target="_blank">Open ↗</a><button class="btn sm red" onclick="pgUnlink('${a.id}')">Unlink</button></div></div>`;
+ h+=`<div class="chips" style="margin:6px 0">${l.panels.map((x,i)=>`<button class="${i===pi?'on':''}" onclick="UI.pgPanel['${a.id}']=${i};refreshView()">${esc(x.name||'Panel '+(i+1))}</button>`).join('')}<button onclick="pgAddPanel('${a.id}')">＋ Panel</button></div>`;
+ if(!p)return h+'<div class="mut">No panels at this Panel Guide location.</div>';
+ const pf=(k,lab)=>`<label class="f">${lab}<input value="${esc(p[k]||'')}" onchange="pgSetPanel('${a.id}',${pi},'${k}',this.value)"></label>`;
+ h+=`<div class="grid">${pf('name','Panel name')}${pf('systemId','System ID')}${pf('module','Panel model')}${pf('type','Type')}</div>`;
+ (p.modules||[]).forEach((m,mi)=>{const n=pgCount(m);let ports='';
+  for(let i=1;i<=n;i++){const pt=(m.ports||[])[i-1]||{};const mp=(a.pmap||{})[p.id+':'+m.letter+':'+i]||{};const c=mp.cid&&S.cable[mp.cid];const st=String(pt.s||'').toUpperCase();
+   ports+=`<div class="port" onclick="pgPortDialog('${a.id}',${pi},${mi},${i})" title="${esc(pgPortId(a,l,p,m,i))}"><div class="hd" style="background:${TIA[(i-1)%12]};${(i-1)%12===5?'color:#333':''}">${i}</div><div class="bd" style="background:${PG_COL[st]||'#fff'}">${st?st.slice(0,3):''}${mp.fib?'<br>F'+mp.fib:''}${c?'<br>'+esc((c.cableId||'').slice(-8)):''}${pt.l?'<br>'+esc(pt.l):''}</div></div>`}
+  h+=`<div class="card"><div class="row"><b class="grow">Terminal ${esc(m.letter)} · ${n} ${esc(m.conn||'')}</b><select class="btn sm" onchange="pgSetTerm('${a.id}',${pi},${mi},'count',+this.value)">${opts([...new Set([6,12,24,n])].sort((x,y)=>x-y),n)}</select><select class="btn sm" onchange="pgSetTerm('${a.id}',${pi},${mi},'conn',this.value)">${opts(['LC','SC'],m.conn)}</select><button class="btn sm" onclick="pgLandDialog('${a.id}',${pi},${mi})">Land cable</button><button class="btn sm red" onclick="pgDelTerm('${a.id}',${pi},${mi})">✕</button></div><label class="f" style="margin-top:4px">TO (destination)<input value="${esc(m.to||'')}" onchange="pgSetTerm('${a.id}',${pi},${mi},'to',this.value)"></label><div class="ports">${ports}</div></div>`;
+ });
+ h+=`<div class="btns"><button class="btn sm" onclick="pgAddTerm('${a.id}',${pi})">＋ Terminal</button></div><div class="mut">Status, patch, level, distance and circuit save to the Panel Guide. Cable and fiber # are the GIS link used for tracing.</div>`;
+ return h;
+}
+function pgCtx(id,pi){const a=S.asset[id],l=pgLoc(a.pgLoc);return {a,l,p:l&&l.panels[pi]}}
+function pgSetPanel(id,pi,k,v){const {l,p}=pgCtx(id,pi);if(!p)return;p[k]=v;pgTouch(l);if(k==='name')refreshView()}
+function pgAddPanel(id){const a=S.asset[id],l=pgLoc(a.pgLoc);l.panels.push({id:uid(),name:'Panel '+(l.panels.length+1),systemId:'',module:'',datt:'',type:'',date:pgToday(),tech:CFG.tech||'',modules:[pgModule('A',12,'LC')]});UI.pgPanel[id]=l.panels.length-1;pgTouch(l);refreshView()}
+function pgAddTerm(id,pi){const {l,p}=pgCtx(id,pi);const used=p.modules.map(m=>m.letter);const letter='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c=>!used.includes(c))||String(p.modules.length+1);const last=p.modules[p.modules.length-1];p.modules.push(pgModule(letter,last?pgCount(last):12,last?last.conn:'LC'));pgTouch(l);refreshView()}
+function pgDelTerm(id,pi,mi){const {l,p}=pgCtx(id,pi);if(p.modules.length<=1)return toast('A panel needs at least one terminal');if(!confirm(`Remove Terminal ${p.modules[mi].letter} and its port data from the Panel Guide?`))return;p.modules.splice(mi,1);pgTouch(l);refreshView()}
+function pgSetTerm(id,pi,mi,k,v){const {l,p}=pgCtx(id,pi);const m=p.modules[mi];
+ if(k==='count'){const n=v;if(n<pgCount(m)&&m.ports.slice(n).some(x=>x.s||x.p||x.l||x.d)&&!confirm(`Ports ${n+1}–${pgCount(m)} have data that will be removed. Continue?`))return refreshView();while(m.ports.length<n)m.ports.push({s:'',p:'',l:'',d:''});m.ports.length=n;m.circuits=m.circuits||[];const cn=Math.ceil(n/2);while(m.circuits.length<cn)m.circuits.push('');m.circuits.length=cn;m.count=n}
+ else m[k]=v;pgTouch(l);if(k!=='to')refreshView()}
+function pgPortDialog(id,pi,mi,i){
+ const {a,l,p}=pgCtx(id,pi);const m=p.modules[mi];const pt=m.ports[i-1]||{};const key=p.id+':'+m.letter+':'+i;const mp=(a.pmap||{})[key]||{};const cabs=assetCables(id);const ci=Math.floor((i-1)/2);
+ modal(`<h3>Port ${esc(pgPortId(a,l,p,m,i))}</h3><div class="mut" style="margin:-6px 0 8px">Panel Guide: ${esc(l.name)} › ${esc(p.name)} › Terminal ${esc(m.letter)}</div><div class="grid">
+ <label class="f">Status<select id="qS">${opts(PG_ST,String(pt.s||'').toUpperCase(),['(open)',...PG_ST.slice(1)])}</select></label>
+ <label class="f">Circuit ID (ports ${ci*2+1}–${ci*2+2})<input id="qC" value="${esc((m.circuits||[])[ci]||'')}"></label>
+ <label class="f">Patch<input id="qP" value="${esc(pt.p||'')}"></label>
+ <label class="f">Level (dBm)<input id="qL" inputmode="decimal" value="${esc(pt.l||'')}"></label>
+ <label class="f">Distance (ft)<input id="qD" inputmode="numeric" value="${esc(pt.d||'')}"></label>
+ <label class="f">Cable (GIS)<select id="qCab"><option value="">—</option>${cabs.map(c=>`<option value="${c.id}"${c.id===mp.cid?' selected':''}>${esc(c.cableId)}</option>`).join('')}</select></label>
+ <label class="f">Fiber # (GIS)<input id="qF" type="number" inputmode="numeric" value="${esc(mp.fib||'')}"></label></div>
+ <div class="btns"><button class="btn pri" onclick="pgSavePort('${id}',${pi},${mi},${i})">Save</button><button class="btn" onclick="pgSavePort('${id}',${pi},${mi},${i},1)">🔎 Trace fiber</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function pgSavePort(id,pi,mi,i,trace){
+ const {a,l,p}=pgCtx(id,pi);const m=p.modules[mi];const ci=Math.floor((i-1)/2);
+ m.ports[i-1]={s:$('#qS').value,p:$('#qP').value,l:$('#qL').value,d:$('#qD').value};m.circuits=m.circuits||[];m.circuits[ci]=$('#qC').value;pgTouch(l);
+ const key=p.id+':'+m.letter+':'+i;a.pmap=a.pmap||{};const cid=$('#qCab').value,fib=$('#qF').value?Number($('#qF').value):'';if(cid||fib)a.pmap[key]={cid,fib};else delete a.pmap[key];save(a);
+ closeModal();refreshView();if(trace)showTraceCF(a,cid,fib,pgPortId(a,l,p,m,i),m.circuits[ci]);
+}
+function pgLandDialog(id,pi,mi){const {a,p}=pgCtx(id,pi);const m=p.modules[mi];const cabs=assetCables(id);if(!cabs.length)return toast('Connect a cable to this panel first');
+ modal(`<h3>Land cable on Terminal ${esc(m.letter)}</h3><div class="grid"><label class="f full">Cable<select id="lC">${cabs.map(c=>`<option value="${c.id}">${esc(c.cableId)} (${fCount(c)}F)</option>`).join('')}</select></label><label class="f">First fiber<input id="lF" type="number" value="1"></label><label class="f">First port<input id="lP" type="number" value="1"></label><label class="f">Count<input id="lN" type="number" value="${pgCount(m)}"></label></div><div class="btns"><button class="btn pri" onclick="pgDoLand('${id}',${pi},${mi})">Fill ports</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function pgDoLand(id,pi,mi){const {a,p}=pgCtx(id,pi);const m=p.modules[mi];const cid=$('#lC').value,f0=+$('#lF').value,p0=+$('#lP').value,n=+$('#lN').value;a.pmap=a.pmap||{};for(let k=0;k<n&&p0+k<=pgCount(m);k++)a.pmap[p.id+':'+m.letter+':'+(p0+k)]={cid,fib:f0+k};save(a);closeModal();refreshView()}
+/* --- splices --- */
+function pgAllSplices(){const out=[];for(const l of pgLive())(l.splices||[]).forEach((sp,i)=>out.push({l,sp,i}));return out}
+function pgFindSpl(ref){if(!ref)return null;const l=pgLoc(ref.loc);if(!l)return null;const i=(l.splices||[]).findIndex(x=>x.id===ref.id);return i<0?null:{l,sp:l.splices[i],i}}
+function pgSideName(s){if(!s)return 'not set';const l=s.loc&&pgLoc(s.loc);if(!l)return s.other||s.cable||'not set';const p=s.panel&&l.panels.find(x=>x.id===s.panel);const sp=s.spl&&(l.splices||[]).find(x=>x.id===s.spl);return l.name+(p?' › '+p.name:'')+(s.term?' › '+s.term:'')+(sp?' › ⇄ '+sp.name:'')}
+function pgSpliceBox(a){
+ if(!CFG.pgUrl)return '';
+ const f=pgFindSpl(a.pgSpl);
+ if(f){const done=(f.sp.rows||[]).filter(r=>['SPLICED','PASS','DROP'].includes(r.s)).length;
+  return `<div class="card" style="background:#f0fdf4;border-color:#bbf7d0"><div class="row"><div class="grow"><b>⇄ ${esc(f.sp.name)}</b> <span class="tag" style="background:#dcfce7;color:#166534">Panel Guide</span><div class="mut">${esc(f.l.name)}${f.sp.closure?' · '+esc(f.sp.closure):''} · ${done}/${(f.sp.rows||[]).length} spliced · ${(f.sp.drops||[]).length} drop(s)</div><div class="mut">A: ${esc(pgSideName(f.sp.a))}<br>B: ${esc(pgSideName(f.sp.b))}</div></div><div style="display:flex;flex-direction:column;gap:4px"><a class="btn sm" href="${esc(CFG.pguide)}" target="_blank">Open ↗</a><button class="btn sm red" onclick="pgSplUnlink('${a.id}')">Unlink</button></div></div><div class="mut" style="margin-top:4px">GPS from this map is written to the Panel Guide splice. Fiber-by-fiber splicing is kept in the Panel Guide; the table below is for GIS tracing.</div></div>`}
+ if(!PG.loaded)return '';
+ const used=pgSplLinked();const list=pgAllSplices().filter(x=>!used.has(x.sp.id)).map(x=>({...x,d:x.sp.lat!==''&&!isNaN(parseFloat(x.sp.lat))?hav(a,{lat:+x.sp.lat,lng:+x.sp.lng}):(x.l.lat!==''&&!isNaN(parseFloat(x.l.lat))?hav(a,{lat:+x.l.lat,lng:+x.l.lng}):1e9)})).sort((x,y)=>x.d-y.d);
+ return `<div class="card" style="background:#eef6ff;border-color:#bcd7f5"><b>Share with the Panel Guide</b><div class="row" style="margin-top:6px"><select class="btn grow" id="pgSplPick"><option value="">Choose a Panel Guide splice…</option>${list.map(x=>`<option value="${x.l.id}|${x.sp.id}">⇄ ${esc(x.sp.name)} · ${esc(x.l.name)}${x.d<1e9?' · '+ft(x.d*M2FT):''}</option>`).join('')}</select><button class="btn sm pri" onclick="pgSplLink('${a.id}',$('#pgSplPick').value)">Link</button></div><div class="btns"><button class="btn sm" onclick="pgSplCreate('${a.id}')">＋ Create it in the Panel Guide</button></div></div>`;
+}
+function pgSplLink(id,v){if(!v)return toast('Choose a splice');const [loc,sid]=v.split('|');const a=S.asset[id];a.pgSpl={loc,id:sid};save(a);pgPushGps(a);render();refreshView();toast('Linked')}
+function pgSplUnlink(id){if(!confirm('Unlink from the Panel Guide splice?'))return;const a=S.asset[id];delete a.pgSpl;save(a);render();refreshView()}
+function pgSplCreate(id){
+ const a=S.asset[id];const blank=()=>({loc:'',panel:'',term:'',spl:'',other:'',cable:''});
+ const legs=spliceLegs(a);const fib=legs.length?Math.max(...legs.map(x=>fCount(x.c)))||12:12;
+ const sp={id:uid(),name:a.name,closure:a.size||'',method:'Fusion',date:pgToday(),tech:CFG.tech||'',fibers:fib,perTray:12,a:blank(),b:blank(),rows:Array.from({length:fib},(_,i)=>({t:String(Math.ceil((i+1)/12)),af:i+1,ap:'',bf:i+1,bp:'',l:'',s:'',n:''})),lat:a.lat.toFixed(6),lng:a.lng.toFixed(6),gpsAcc:a.acc?String(Math.round(a.acc)):'',gpsAt:pgNow(),drops:[]};
+ const sideFor=leg=>{const s=blank();if(!leg)return s;s.cable=leg.c.cableId;const e=leg.end;if(e&&e.pgLoc){s.loc=e.pgLoc}else if(e){s.other=e.name}return s};
+ sp.a=sideFor(legs[0]);sp.b=sideFor(legs[1]);
+ const l={id:uid(),name:a.name,address:'',notes:'',lat:sp.lat,lng:sp.lng,code:a.code||'',panels:[],splices:[sp],attachments:[],updatedAt:pgNow()};
+ PG.locs.push(l);PG.loaded=true;pgTouch(l);a.pgSpl={loc:l.id,id:sp.id};save(a);render();refreshView();toast('Splice created in the Panel Guide');
+}
+function pgPushGps(a){
+ if(a.pgLoc){const l=pgLoc(a.pgLoc);if(l){l.lat=a.lat.toFixed(6);l.lng=a.lng.toFixed(6);pgTouch(l)}}
+ const f=pgFindSpl(a.pgSpl);if(f){f.sp.lat=a.lat.toFixed(6);f.sp.lng=a.lng.toFixed(6);f.sp.gpsAcc=a.acc?String(Math.round(a.acc)):'';f.sp.gpsAt=pgNow();pgTouch(f.l)}
+}
+/* --- Panel Guide sites not yet on the GIS map --- */
+function renderPgGhosts(){
+ if(!PG.loaded||CFG.pgShow===false||DRAW.mode)return;
+ const used=pgLinked(),usedS=pgSplLinked();const ok=v=>v!==''&&v!=null&&!isNaN(parseFloat(v));
+ for(const l of pgLive()){
+  if(!used.has(l.id)&&ok(l.lat)&&ok(l.lng)&&(l.panels||[]).length){const m=L.circleMarker([+l.lat,+l.lng],{radius:8,color:'#1F2A5C',weight:2,dashArray:'3 3',fillColor:'#fff',fillOpacity:.7}).addTo(LY.ast);m.bindTooltip('Panel Guide: '+esc(l.name));m.on('click',e=>{L.DomEvent.stop(e);pgGhostDialog(l.id)})}
+  (l.splices||[]).forEach(sp=>{if(usedS.has(sp.id)||!ok(sp.lat)||!ok(sp.lng))return;const m=L.marker([+sp.lat,+sp.lng],{icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:'<div style="width:14px;height:14px;transform:rotate(45deg);border:2px dashed #007A99;background:#fffb"></div>'})}).addTo(LY.ast);m.bindTooltip('Panel Guide splice: '+esc(sp.name));m.on('click',e=>{L.DomEvent.stop(e);pgGhostSplice(l.id,sp.id)})});
+ }
+}
+function pgGuessType(l){const t=guessType(l.name);return TYPES[t]&&TYPES[t].panel?t:(/station|plant|center|hall|library|building|school|park/i.test(l.name)?'facility':'panel')}
+function pgGhostDialog(lid){const l=pgLoc(lid);const g=pgGuessType(l);
+ modal(`<h3>Panel Guide: ${esc(l.name)}</h3><div class="mut">${l.panels.length} panel(s) · ${l.panels.reduce((t,p)=>t+(p.modules||[]).reduce((s,m)=>s+pgCount(m),0),0)} ports · ${(l.splices||[]).length} splice(s)</div><p>Add it to the GIS map as:</p><div class="pal">${['facility','hub','panel','fdc','tsc'].map(k=>`<button onclick="pgAddFromLoc('${lid}','${k}')" style="${k===g?'border-color:#1e3a5f;border-width:2px':''}">${shapeSvg(k,26)}<span>${esc(TYPES[k].l)}</span></button>`).join('')}</div><div class="btns"><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function pgAddFromLoc(lid,type,quiet){const l=pgLoc(lid);const a={id:uid(),t:'asset',type,name:l.name,code:l.code?String(l.code).toUpperCase():autoCode(l.name),codeAuto:!l.code,customer:CFG.customer,system:'',project:'',linkIds:[],lat:+l.lat,lng:+l.lng,status:'Existing',storage:[],terms:[],log:[],notes:l.notes||'',pgLoc:l.id,pmap:{},created:Date.now()};S.asset[a.id]=a;save(a,quiet);index();if(!quiet){closeModal();render();openAsset(a.id,true)}return a}
+function pgGhostSplice(lid,sid){const l=pgLoc(lid);const sp=l.splices.find(x=>x.id===sid);
+ modal(`<h3>Panel Guide splice: ${esc(sp.name)}</h3><div class="mut">${esc(l.name)}${sp.closure?' · '+esc(sp.closure):''}</div><div class="btns"><button class="btn pri" onclick="pgAddFromSpl('${lid}','${sid}')">Add to map as a splice case</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function pgAddFromSpl(lid,sid,quiet){const l=pgLoc(lid);const sp=l.splices.find(x=>x.id===sid);const a={id:uid(),t:'asset',type:'splice',name:sp.name,code:autoCode(sp.name),codeAuto:true,customer:CFG.customer,system:'',project:'',linkIds:[],lat:+sp.lat,lng:+sp.lng,status:'Existing',size:sp.closure||'',storage:[],terms:[],log:[],splice:{order:[],dir:{},rows:[]},pgSpl:{loc:lid,id:sid},created:Date.now()};S.asset[a.id]=a;save(a,quiet);index();if(!quiet){closeModal();render();openAsset(a.id,true)}return a}
+function pgAddAll(){
+ if(!PG.loaded)return toast('Connect the Panel Guide first, then sync');
+ const used=pgLinked(),usedS=pgSplLinked();const ok=v=>v!==''&&v!=null&&!isNaN(parseFloat(v));let n=0,skip=0;
+ for(const l of pgLive()){if(!used.has(l.id)&&(l.panels||[]).length){if(ok(l.lat)&&ok(l.lng)){pgAddFromLoc(l.id,pgGuessType(l),1);n++}else skip++}
+  (l.splices||[]).forEach(sp=>{if(!usedS.has(sp.id)&&ok(sp.lat)&&ok(sp.lng)){pgAddFromSpl(l.id,sp.id,1);n++}})}
+ index();render();scheduleSync();toast(`Added ${n} Panel Guide site(s) to the map${skip?` · ${skip} skipped (no GPS pin)`:''}`);refreshView();
+}
+/* --- OTDR inbox (MaxTester uploads, via the Panel Guide backend) --- */
+let IBX={files:[],pid:null};
+function inboxDefaultLoc(pid){const r=getRec(pid);if(!r)return '';if(r.t==='asset')return r.pgLoc||(pgFindSpl(r.pgSpl)||{}).l?.id||'';if(r.t==='cable'){for(const w of ['a','z']){const e=endAsset(r,w);if(e&&e.pgLoc)return e.pgLoc}}if(r.t==='link'){for(const k of ['a','z']){const e=S.asset[r[k]];if(e&&e.pgLoc)return e.pgLoc}}return ''}
+async function openInbox(pid){
+ IBX.pid=pid;modal(`<h3>📥 OTDR inbox</h3><div class="mut">Checking the inbox…</div>`);
+ try{const j=await pgApi('inboxList');IBX.files=j.files||[]}catch(e){return modal(`<h3>📥 OTDR inbox</h3><p>Couldn't reach the inbox: ${esc(e.message)}</p><div class="btns"><button class="btn" onclick="closeModal()">Close</button></div>`)}
+ const r=getRec(pid);const def=inboxDefaultLoc(pid);
+ const fib=n=>{const b=String(n||'').replace(/\.[^.]+$/,'');let m=b.match(/(?:fib(?:er|re)?|core|ch|port|f)[\s_\-#.]*0*(\d{1,3})(?!\d)/i);if(!m)m=b.match(/(?:^|[^\d])0*(\d{1,3})(?:[_\-\s]?(?:1310|1550|1625|1490|850|1300))?\s*$/);return m?String(+m[1]):''};
+ modal(`<h3>📥 OTDR inbox → ${esc(r.name||r.cableId)}</h3><div class="mut">Files from the MaxTester or the Drive OTDR Inbox folder. They're filed in the chosen Panel Guide location's Drive folder and attached here.</div>
+ <label class="f" style="margin:8px 0">Panel Guide location<select id="ibL"><option value="">— choose —</option>${pgLive().sort((x,y)=>x.name.localeCompare(y.name)).map(l=>`<option value="${l.id}"${l.id===def?' selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
+ ${IBX.files.length?`<table class="t"><tr><th></th><th>File</th><th>Fiber</th></tr>${IBX.files.map((f,i)=>`<tr><td><input type="checkbox" data-ibx="${i}" checked></td><td><a href="${esc(f.url)}" target="_blank">${esc(f.name)}</a><div class="mut">${new Date(f.created).toLocaleString()}</div></td><td><input data-ibf="${i}" value="${esc(fib(f.name))}" style="width:56px"></td></tr>`).join('')}</table>`:'<p class="mut">Inbox is empty.</p>'}
+ <div class="btns">${IBX.files.length?`<button class="btn pri" id="ibGo" onclick="assignInbox()">Attach selected</button>`:''}<button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+async function assignInbox(){
+ const lid=$('#ibL').value;const l=pgLoc(lid);if(!l)return toast('Choose a Panel Guide location');
+ const picks=[...document.querySelectorAll('[data-ibx]')].filter(c=>c.checked).map(c=>+c.dataset.ibx);if(!picks.length)return toast('Select a file');
+ const b=$('#ibGo');b.disabled=true;let n=0;
+ try{for(const i of picks){const f=IBX.files[i];b.textContent=`Attaching ${n+1}/${picks.length}…`;const tag=(document.querySelector(`[data-ibf="${i}"]`)||{}).value||'';
+   const r=await pgApi('inboxClaim',{driveId:f.driveId,locationId:l.id,locationName:l.name});
+   const isImg=/^image\//.test(f.type||'');const cat=isImg?'photo':(/\.(sor|trc|msor|olts?)$/i.test(f.name)||/otdr/i.test(f.name)?'otdr':'pdf');
+   l.attachments=l.attachments||[];l.attachments.push({id:uid(),name:f.name,type:r.type||f.type||'application/octet-stream',size:r.size||f.size||0,cat,panelId:'',tag:tag.trim(),addedAt:pgNow(),by:CFG.tech||'',driveId:r.driveId,url:r.url,note:f.note||''});
+   save({id:uid(),t:'file',parent:IBX.pid,kind:isImg?'photo':(cat==='otdr'?'otdr':'doc'),name:f.name,mime:r.type||f.type||'',caption:'',fiber:tag?Number(tag):'',lat:null,lng:null,ts:Date.now(),driveId:r.driveId,url:r.url},1);n++}
+ }catch(e){toast('Stopped: '+esc(e.message))}
+ if(n){pgTouch(l);toast(`${n} file(s) attached`)}closeModal();refreshView();
+}
+
+/* ---------------- cable view ---------------- */
+function openCable(id,fresh){SEL={t:'cable',id};pushView(()=>viewCable(id),fresh);render()}
+function viewCable(id){
+ const c=S.cable[id];if(!c||c.deleted)return backView();
+ const l=cableLen(c);const A=endAsset(c,'a'),Z=endAsset(c,'z');
+ let h=`<div class="totals"><div><small>Drawn</small><b>${ft(l.drawn)}</b></div><div><small>Storage</small><b>${ft(l.stor)}</b></div><div style="background:#cffafe"><small>Total</small><b>${ft(l.total)}</b></div>${l.meas!=null?`<div><small>Sequential</small><b>${ft(l.meas)}</b><small>${l.meas-l.total>=0?'+':''}${Math.round(l.meas-l.total)} ft</small></div>`:''}</div>`;
+ h+=`<div class="grid" style="margin-top:10px"><label class="f full">Cable ID<div class="row"><input class="grow" value="${esc(c.cableId)}" onchange="setF('${id}','cableId',this.value)" style="border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px"><label class="mut" style="display:flex;gap:4px;align-items:center"><input type="checkbox" ${c.autoName?'checked':''} onchange="setF('${id}','autoName',this.checked,'b')">Auto</label></div></label></div>`;
+ h+=`<div class="sec">Fiber count</div><div class="chips">${FIBERS.map(f=>`<button class="${String(f)===String(c.fibers)?'on':''}" onclick="setF('${id}','fibers',${f==='Drop'?"'Drop'":f})"><span class="fc" style="background:${CFG.fc[f]}"></span>${f==='Drop'?'Drop':f+'F'}</button>`).join('')}</div>${c.fibers==='Drop'?`<div class="grid" style="margin-top:6px">${inp(c,'dropF','Drop fiber count',{type:'number'})}</div>`:''}`;
+ h+=`<div class="grid" style="margin-top:8px"><label class="f full">Link<select onchange="if(this.value==='__new'){newLinkDialog(n=>setF('${id}','linkId',n))}else setF('${id}','linkId',this.value)">${linkOptions(c.linkId)}</select></label></div>`;
+ h+=classify(c);
+ h+=`<div class="grid" style="margin-top:8px">${sel(c,'place','Placement',Object.keys(PLACE),Object.values(PLACE).map(x=>x.l))}${inp(c,'duct','Conduit / innerduct',{ph:'1.25" HDPE, orange'})}${inp(c,'make','Manufacturer / type')}${inp(c,'installed','Install date',{type:'date'})}${inp(c,'seqStart','Footage start mark',{type:'number'})}${inp(c,'seqEnd','Footage end mark',{type:'number'})}</div>`;
+ h+=`<div class="sec">Route (${A?esc(A.name):'open'} → ${Z?esc(Z.name):'open'})</div>`;
+ let cum=0;const rows=[];c.path.forEach((v,i)=>{if(i)cum+=hav(c.path[i-1],v)*M2FT;if(v.a&&S.asset[v.a]&&!S.asset[v.a].deleted){const a=S.asset[v.a];const st=(a.storage||[]).filter(s=>s.cid===id).reduce((t,s)=>t+num(s.ft),0);rows.push(`<tr onclick="openAsset('${a.id}')" style="cursor:pointer"><td>${shapeSvg(a.type,16,a)}</td><td><b>${esc(a.name)}</b></td><td>${ft(cum)}</td><td>${st?ft(st):''}</td></tr>`)}});
+ h+=rows.length?`<table class="t"><tr><th></th><th>Asset</th><th>Running</th><th>Storage</th></tr>${rows.join('')}</table>`:'<div class="mut">No assets on this route yet.</div>';
+ h+=`<div class="btns"><button class="btn" onclick="editPath('${id}')">✎ Edit path</button><button class="btn" onclick="continueCable('${id}')">➕ Continue from end</button><button class="btn" onclick="reverseCable('${id}')">⇄ Reverse</button><button class="btn" onclick="fitCable('${id}')">Zoom to</button><button class="btn" onclick="setFilter({cable:'${id}'})">Show only</button></div>`;
+ h+=logSection(c)+filesSection(c)+ta(c,'notes','Notes');
+ h+=`<div class="btns" style="margin-top:14px"><button class="btn red" onclick="delRec('${id}')">Delete cable</button></div>`;
+ sheet(`<span class="fc" style="background:${fcColor(c)};width:18px;height:8px"></span><span>${esc(c.cableId)}</span>`,h);
+}
+function reverseCable(id){const c=S.cable[id];c.path.reverse();index();if(c.autoName)c.cableId=autoName(c);save(c);render();refreshView()}
+function fitCable(id){const c=S.cable[id];map.fitBounds(c.path.map(v=>[v.lat,v.lng]),{padding:[40,40],maxZoom:19})}
+
+/* ---------------- links ---------------- */
+function newLinkDialog(cb){
+ const pre={system:F.system||CFG.last.system||'',project:F.project||CFG.last.project||''};
+ const ends=live(S.asset).filter(a=>TYPES[a.type].panel).sort((a,b)=>a.name.localeCompare(b.name));
+ const eo=`<option value="">—</option>`+ends.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+ newLinkDialog.cb=cb;
+ modal(`<h3>New link</h3><div class="grid"><label class="f full">Link name<input id="nlN" placeholder="Fire Station 5 – Water Plant 1"></label><label class="f">Link / circuit ID<input id="nlC"></label><label class="f">System<select id="nlS">${opts(CFG.systems,pre.system)}</select></label><label class="f full">Project<input id="nlP" list="projList2" value="${esc(pre.project)}">${dl('projList2',allProjects())}</label><label class="f">A end<select id="nlA">${eo}</select></label><label class="f">Z end<select id="nlZ">${eo}</select></label><label class="f full">Service<input id="nlV" placeholder="10G, 40G, SCADA…"></label></div><div class="btns"><button class="btn pri" onclick="createLink()">Create link</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+}
+function createLink(){const n=$('#nlN').value.trim();if(!n)return toast('Name the link');const L={id:uid(),t:'link',name:n,code:$('#nlC').value.trim(),customer:F.customer||CFG.customer,system:$('#nlS').value,project:$('#nlP').value.trim(),a:$('#nlA').value,z:$('#nlZ').value,service:$('#nlV').value,notes:'',created:Date.now()};save(L);index();closeModal();CFG.last.linkId=L.id;saveCfg();const cb=newLinkDialog.cb;newLinkDialog.cb=null;if(cb)cb(L.id);else openLink(L.id,true)}
+function openLink(id,fresh){SEL=null;pushView(()=>viewLink(id),fresh)}
+function linkData(id){
+ const L=S.link[id];const cabs=[...(IX.lc[id]||[])].map(c=>S.cable[c]).filter(c=>c&&!c.deleted).sort((a,b)=>a.cableId.localeCompare(b.cableId));
+ const assets=[...(IX.la[id]||[])].map(a=>S.asset[a]).filter(a=>a&&!a.deleted);
+ let drawn=0,stor=0;const routes=cabs.map(c=>{const l=cableLen(c);drawn+=l.drawn;stor+=l.stor;let cum=0;const r=[];c.path.forEach((v,i)=>{if(i)cum+=hav(c.path[i-1],v)*M2FT;if(v.a&&S.asset[v.a]&&!S.asset[v.a].deleted){const a=S.asset[v.a];r.push({a,cum,st:(a.storage||[]).filter(s=>s.cid===c.id).reduce((t,s)=>t+num(s.ft),0)})}});return {c,l,r}});
+ const cids=new Set(cabs.map(c=>c.id));const ports=[];
+ for(const a of assets)if(TYPES[a.type].panel)for(const p of panelPorts(a))if(cids.has(p.cid)||(p.cir&&(p.cir===L.code||p.cir===L.name)))ports.push(Object.assign({a},p));
+ const count=k=>assets.filter(a=>a.type===k).length;
+ return {L,cabs,assets,routes,drawn,stor,total:drawn+stor,ports,count};
+}
+function viewLink(id){
+ const L=S.link[id];if(!L||L.deleted)return backView();
+ const D=linkData(id);
+ let h=`<div class="totals"><div><small>Cables</small><b>${D.cabs.length}</b></div><div><small>Drawn</small><b>${ft(D.drawn)}</b></div><div><small>Storage</small><b>${ft(D.stor)}</b></div><div style="background:#cffafe"><small>Total</small><b>${ft(D.total)}</b></div></div>`;
+ h+=`<div class="mut" style="margin:6px 0">${['groundbox','handhole','splice','fdc','tsc','pole'].map(k=>D.count(k)?`${D.count(k)} ${TYPES[k].s}`:'').filter(Boolean).join(' · ')||'No assets yet'}</div>`;
+ h+=`<div class="btns"><button class="btn pri" onclick="setFilter({link:'${id}'})">Show on map</button><button class="btn" onclick="startCableDialog({linkId:'${id}'})">＋ Cable</button><button class="btn" onclick="linkDoc('${id}')">📄 Google Doc</button><button class="btn" onclick="printLink('${id}')">🖨 As-built PDF</button><button class="btn" onclick="exportKML(linkFilterIds('${id}'),'${esc(L.name).replace(/'/g,'')}')">KML</button></div>`;
+ h+=`<div class="grid">${inp(L,'name','Link name',{full:1})}${inp(L,'code','Link / circuit ID')}${inp(L,'service','Service')}</div>`+classify(L);
+ const ends=live(S.asset).filter(a=>TYPES[a.type].panel).sort((a,b)=>a.name.localeCompare(b.name));
+ h+=`<div class="grid" style="margin-top:8px">${sel(L,'a','A end',['',...ends.map(a=>a.id)],['—',...ends.map(a=>a.name)])}${sel(L,'z','Z end',['',...ends.map(a=>a.id)],['—',...ends.map(a=>a.name)])}</div>`;
+ for(const R of D.routes){
+  h+=`<div class="card"><div class="row" onclick="openCable('${R.c.id}')" style="cursor:pointer"><span class="fc" style="background:${fcColor(R.c)}"></span><b class="grow">${esc(R.c.cableId)}</b><span class="mut">${fCount(R.c)}F · ${ft(R.l.total)}</span></div><table class="t" style="margin-top:4px"><tr><th></th><th>Asset</th><th>Running</th><th>Storage</th></tr>${R.r.map(x=>`<tr onclick="openAsset('${x.a.id}')" style="cursor:pointer"><td>${shapeSvg(x.a.type,15,x.a)}</td><td>${esc(x.a.name)}</td><td>${ft(x.cum)}</td><td>${x.st?ft(x.st):''}</td></tr>`).join('')}</table></div>`;
+ }
+ if(!D.routes.length)h+=`<div class="mut">No cables in this link yet. Tap ＋ Cable to draw one.</div>`;
+ if(D.ports.length)h+=`<div class="sec">Ports used (${D.ports.length})</div><table class="t"><tr><th>Port ID</th><th>Cable / fiber</th><th>Circuit</th><th>Status</th></tr>${D.ports.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(S.cable[x.cid]?.cableId||'')} ${x.fib?'F'+x.fib:''}</td><td>${esc(x.cir||'')}</td><td>${esc(x.st||'')}</td></tr>`).join('')}</table>`;
+ const logs=[...D.assets,...D.cabs].flatMap(r=>(r.log||[]).map(e=>({r,e})));
+ if(logs.length)h+=`<div class="sec">Damage / repair history</div>${logs.sort((a,b)=>b.e.date.localeCompare(a.e.date)).map(x=>`<div class="card" style="border-left:4px solid ${x.e.status==='Closed'?'#16a34a':'#dc2626'}"><b>${esc(x.e.date)} · ${esc(x.e.type)}</b> · ${esc(x.r.name||x.r.cableId)}<div>${esc(x.e.desc)}</div></div>`).join('')}`;
+ const otdr=D.cabs.flatMap(c=>filesOf(c.id).filter(f=>f.kind==='otdr')).concat(filesOf(id).filter(f=>f.kind==='otdr'));
+ if(otdr.length)h+=`<div class="sec">OTDR traces (${otdr.length})</div><div class="list">${otdr.map(f=>`<div class="item" onclick="viewFile('${f.id}')">📈 <span class="grow">${esc(f.name)}</span><span class="mut">${f.fiber?'F'+f.fiber:''}</span></div>`).join('')}</div>`;
+ h+=filesSection(L)+ta(L,'notes','Notes');
+ h+=`<div class="btns" style="margin-top:14px"><button class="btn red" onclick="delRec('${id}')">Delete link</button></div>`;
+ sheet(`🔗 <span>${esc(L.name)}</span>`,h);
+}
+function linkFilterIds(id){const D=linkData(id);return {cables:D.cabs,assets:D.assets}}
+
+/* ---------------- browse ---------------- */
+function openBrowse(){pushView(viewBrowse,true)}
+function viewBrowse(){
+ const T={};const node=(cu,sy,pr)=>((T[cu]??={})[sy]??={})[pr]??={links:{},loose:[]};
+ allCustomers().forEach(cu=>CFG.systems.forEach(sy=>(T[cu]??={})[sy]??={}));
+ for(const L of live(S.link))node(L.customer||CFG.customer,L.system||'Other',L.project||'(no project)').links[L.id]=[];
+ for(const c of live(S.cable)){if(c.linkId&&S.link[c.linkId]&&!S.link[c.linkId].deleted){const L=S.link[c.linkId];node(L.customer||CFG.customer,L.system||'Other',L.project||'(no project)').links[L.id].push(c)}else node(c.customer||CFG.customer,c.system||'Other',c.project||'(no project)').loose.push(c)}
+ const q=s=>JSON.stringify(s).replace(/"/g,'&quot;');
+ let h=`<div class="btns"><button class="btn pri" onclick="newLinkDialog()">＋ New link</button><button class="btn" onclick="clearFilter();closeSheet()">Show all</button></div>`;
+ for(const cu of Object.keys(T)){
+  h+=`<details class="tree" open style="margin-left:0"><summary><span class="tname" onclick="event.preventDefault();setFilter(${q({customer:cu})})"><b>${esc(cu)}</b></span></summary>`;
+  for(const sy of Object.keys(T[cu])){
+   const prs=T[cu][sy];const nC=Object.values(prs).reduce((t,p)=>t+p.loose.length+Object.values(p.links).reduce((s,x)=>s+x.length,0),0);const nL=Object.values(prs).reduce((t,p)=>t+Object.keys(p.links).length,0);
+   h+=`<details class="tree"><summary><span class="tname" onclick="event.preventDefault();setFilter(${q({customer:cu,system:sy})})">${esc(sy)}</span><span class="cnt">${nL} links · ${nC} cables</span></summary>`;
+   for(const pr of Object.keys(prs).sort()){
+    const P=prs[pr];
+    h+=`<details class="tree"><summary><span class="tname" onclick="event.preventDefault();setFilter(${q({customer:cu,system:sy,project:pr==='(no project)'?'':pr})})">📁 ${esc(pr)}</span><span class="cnt">${Object.keys(P.links).length} links</span></summary>`;
+    for(const lid of Object.keys(P.links)){const L=S.link[lid];const cs=P.links[lid];
+     h+=`<details class="tree"><summary><span class="tname" onclick="event.preventDefault();openLink('${lid}');setFilter({link:'${lid}'})">🔗 ${esc(L.name)}</span><span class="cnt">${cs.length} cables</span></summary>${cs.map(c=>`<div class="item" style="margin-left:22px" onclick="setFilter({cable:'${c.id}'});openCable('${c.id}')"><span class="fc" style="background:${fcColor(c)}"></span><span class="grow">${esc(c.cableId)}</span></div>`).join('')}</details>`}
+    if(P.loose.length)h+=`<div class="mut" style="margin:4px 0 2px 24px">Not in a link</div>${P.loose.map(c=>`<div class="item" style="margin-left:22px" onclick="setFilter({cable:'${c.id}'});openCable('${c.id}')"><span class="fc" style="background:${fcColor(c)}"></span><span class="grow">${esc(c.cableId)}</span></div>`).join('')}`;
+    h+=`</details>`;
+   }
+   h+=`</details>`;
+  }
+  h+=`</details>`;
+ }
+ sheet('🗂 <span>Browse</span>',h);
+}
+
+/* ---------------- search ---------------- */
+function doSearch(q){
+ q=q.trim().toLowerCase();if(!q){if(VIEWS.length&&VIEWS[VIEWS.length-1]===viewSearch)closeSheet();return}
+ doSearch.q=q;if(VIEWS[VIEWS.length-1]===viewSearch)refreshView();else pushView(viewSearch,true);
+}
+function viewSearch(){const q=doSearch.q||'';const hit=s=>String(s||'').toLowerCase().includes(q);
+ const L=live(S.link).filter(x=>hit(x.name)||hit(x.code)).slice(0,20),C=live(S.cable).filter(x=>hit(x.cableId)).slice(0,30),A=live(S.asset).filter(x=>hit(x.name)||hit(x.code)||hit(x.lid)).slice(0,40);
+ let h=`<div class="list">${L.map(x=>`<div class="item" onclick="openLink('${x.id}');setFilter({link:'${x.id}'})">🔗 <span class="grow">${esc(x.name)}</span></div>`).join('')}${C.map(c=>cableRow(c).replace(`onclick="openCable('${c.id}')"`,`onclick="openCable('${c.id}');fitCable('${c.id}')"`)).join('')}${A.map(a=>`<div class="item" onclick="openAsset('${a.id}');map.setView([${a.lat},${a.lng}],19)">${shapeSvg(a.type,18,a)}<span class="grow">${esc(a.name)} <span class="mut">${esc(TYPES[a.type].l)}</span></span></div>`).join('')}</div>`;
+ if(!L.length&&!C.length&&!A.length)h='<div class="mut">No matches.</div>';
+ sheet('🔍 <span>Search</span>',h)}
+
+/* ---------------- layers / legend ---------------- */
+function openLayers(){
+ modal(`<h3>Map layers</h3><div class="chips"><button class="${!CFG.sat?'on':''}" onclick="CFG.sat=false;saveCfg();setBase();openLayers()">Street</button><button class="${CFG.sat?'on':''}" onclick="CFG.sat=true;saveCfg();setBase();openLayers()">Satellite</button></div>
+ <div class="sec">When filtered, other assets are</div><div class="chips"><button class="${CFG.others==='faint'?'on':''}" onclick="CFG.others='faint';saveCfg();render();openLayers()">Faint</button><button class="${CFG.others==='hidden'?'on':''}" onclick="CFG.others='hidden';saveCfg();render();openLayers()">Hidden</button></div>
+ <div class="sec">Labels</div><div class="chips">${['auto','on','off'].map(k=>`<button class="${CFG.labels===k?'on':''}" onclick="CFG.labels='${k}';saveCfg();render();openLayers()">${k==='auto'?'Auto (zoomed in)':k}</button>`).join('')}</div>
+ <div class="sec">Fiber count colors</div><div class="legend" style="columns:2">${FIBERS.map(f=>`<div class="r"><span class="fc" style="background:${CFG.fc[f]}"></span>${f==='Drop'?'Drop':f+'F'}</div>`).join('')}</div>
+ <div class="sec">Placement</div><div class="legend">${Object.values(PLACE).map(p=>`<div class="r"><svg width="40" height="8"><line x1="0" y1="4" x2="40" y2="4" stroke="#1e3a5f" stroke-width="3" ${p.d?`stroke-dasharray="${p.d}"`:''}/></svg>${p.l}</div>`).join('')}</div>
+ <div class="sec">Shapes</div><div class="legend" style="columns:2">${Object.entries(TYPES).map(([k,T])=>`<div class="r">${shapeSvg(k,18)}${T.l}</div>`).join('')}</div>
+ <div class="btns"><button class="btn" onclick="closeModal()">Close</button></div>`)}
+
+/* ---------------- delete ---------------- */
+function delRec(id,quiet){
+ const r=getRec(id);if(!r)return;
+ if(!quiet&&!confirm(`Delete ${r.name||r.cableId||'this item'}?`))return;
+ r.deleted=true;save(r);
+ if(r.t==='asset'){for(const c of assetCables(id)){c.path.forEach(v=>{if(v.a===id)delete v.a});save(c,1)}}
+ if(r.t==='link'){for(const cid of IX.lc[id]||[]){const c=S.cable[cid];c.linkId='';save(c,1)}}
+ filesOf(id).forEach(f=>{f.deleted=true;save(f,1)});
+ index();render();if(r.t!=='file'){backView()}else refreshView();
+}
+
+/* ================= settings ================= */
+function openSettings(){pushView(viewSettings,true)}
+function viewSettings(){
+ const c=CFG;
+ let h=`<div class="sec">Google sync</div><div class="grid"><label class="f full">Apps Script web app URL<input id="sUrl" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="f">Sync key<input id="sKey" value="${esc(c.key)}"></label><label class="f">Your name (tech)<input id="sTech" value="${esc(c.tech)}"></label></div>
+ <div class="sec">Panel Guide (shared panels, ports, splices, OTDR inbox)</div><div class="grid"><label class="f full">Panel Guide Apps Script URL<input id="sPgUrl" value="${esc(c.pgUrl||'')}" placeholder="same URL as in fdoc ⚙"></label><label class="f">Panel Guide sync key<input id="sPgKey" value="${esc(c.pgKey||'')}"></label><label class="f">Show Panel Guide sites on map<select id="sPgShow">${opts(['yes','no'],c.pgShow===false?'no':'yes')}</select></label></div><div class="mut">${PG.loaded?`${pgLive().length} Panel Guide locations loaded · ${pgLive().filter(l=>!pgLinked().has(l.id)).length} not on the map yet`:'Not connected'}</div><div class="btns"><button class="btn" onclick="saveSettings();pgAddAll()">Add Panel Guide sites to map</button><button class="btn" onclick="saveSettings();pgCreateAll('tsc')">Create Panel Guide records for all signal cabinets (${live(S.asset).filter(a=>a.type==='tsc'&&!a.pgLoc).length})</button></div>
+ <div class="sec">Defaults</div><div class="grid"><label class="f">Brand name<input id="sBrand" value="${esc(c.brand)}"></label><label class="f">Sub-title<input id="sSub" value="${esc(c.sub)}"></label><label class="f">Default customer<input id="sCust" value="${esc(c.customer)}"></label><label class="f">Panel Guide URL<input id="sPG" value="${esc(c.pguide)}"></label><label class="f full">Systems (comma separated)<input id="sSys" value="${esc(c.systems.join(', '))}"></label><label class="f full">System codes (System=CODE, …)<input id="sCodes" value="${esc(Object.entries(c.syscode).map(([k,v])=>k+'='+v).join(', '))}"></label><label class="f full">Cable ID pattern<input id="sPat" value="${esc(c.pattern)}"></label></div><div class="mut">Tokens: {SYS} {A} {Z} {F} {LINK} {PROJ} {SEQ}</div>
+ <div class="sec">Fiber count colors</div><div class="grid" style="grid-template-columns:repeat(4,1fr)">${FIBERS.map(f=>`<label class="f">${f==='Drop'?'Drop':f+'F'}<input type="color" data-fc="${f}" value="${c.fc[f]}" style="padding:2px;height:34px"></label>`).join('')}</div>
+ <div class="btns"><button class="btn pri" onclick="saveSettings()">Save settings</button><button class="btn cy" onclick="saveSettings();syncNow(true)">Save & sync now</button></div>
+ <div class="sec">Import / export</div><div class="btns"><button class="btn" onclick="importDialog()">⬆ Import KML / KMZ / GeoJSON / Shapefile</button></div><div class="btns"><button class="btn" onclick="exportGeoJSON()">GeoJSON</button><button class="btn" onclick="exportKML()">KML</button><button class="btn" onclick="exportCSV()">CSV</button><button class="btn" onclick="backupJSON()">Backup JSON</button><button class="btn" onclick="restoreJSON()">Restore JSON</button></div><div class="mut">Exports use the current map filter when one is set.</div>
+ <div class="sec">Device</div><div class="mut">${live(S.asset).length} assets · ${live(S.cable).length} cables · ${live(S.link).length} links · ${live(S.file).length} files · ${dirty.size} unsynced · v${APPV}</div>
+ <div class="btns"><button class="btn red" onclick="resetLocal()">Clear data on this device</button></div>`;
+ sheet('⚙ <span>Settings</span>',h);
+}
+function saveSettings(){
+ CFG.url=$('#sUrl').value.trim();CFG.key=$('#sKey').value.trim();CFG.tech=$('#sTech').value.trim();CFG.brand=$('#sBrand').value.trim()||'Fiber Link GIS';CFG.sub=$('#sSub').value.trim();CFG.customer=$('#sCust').value.trim()||'City of Arlington';CFG.pguide=$('#sPG').value.trim();
+ CFG.systems=$('#sSys').value.split(',').map(s=>s.trim()).filter(Boolean);
+ $('#sCodes').value.split(',').forEach(p=>{const [k,v]=p.split('=').map(s=>s&&s.trim());if(k&&v)CFG.syscode[k]=v});
+ CFG.pattern=$('#sPat').value.trim()||'{SYS}-{A}-{Z}-{F}F';
+ CFG.pgUrl=$('#sPgUrl').value.trim();CFG.pgKey=$('#sPgKey').value.trim();CFG.pgShow=$('#sPgShow').value!=='no';
+ document.querySelectorAll('[data-fc]').forEach(i=>CFG.fc[i.dataset.fc]=i.value);
+ saveCfg();applyBrand();render();toast('Settings saved');
+}
+async function resetLocal(){if(!confirm('Erase all records on this device? Synced data stays in Google.'))return;indexedDB.deleteDatabase('linkgis');CFG.lastPull=0;saveCfg();location.reload()}
+function applyBrand(){$('#brandName').textContent=CFG.brand;$('#brandSub').textContent=CFG.sub;document.title=CFG.brand;$('#logo').innerHTML=CFG.logo?`<img src="${CFG.logo}">`:'<b>911</b>'}
+function pickLogo(){const fi=$('#fileIn');fi.value='';fi.multiple=false;fi.accept='image/*';fi.removeAttribute('capture');fi.onchange=async()=>{if(!fi.files[0])return;CFG.logo=await resizeImg(fi.files[0],256,.9);saveCfg();applyBrand()};fi.click()}
+
+/* ================= sync ================= */
+let syncing=false,syncT=null;
+function chip(txt,cls){const c=$('#chip');c.textContent=txt;c.className=cls||''}
+function scheduleSync(){clearTimeout(syncT);if(CFG.url||CFG.pgUrl)syncT=setTimeout(()=>sync(),4000);updChip()}
+function updChip(){if(syncing)return;if(!CFG.url)chip(dirty.size?dirty.size+' local':'Local');else if(!navigator.onLine)chip('Offline · '+dirty.size);else chip(dirty.size?dirty.size+' to sync':'Synced',dirty.size?'':'ok')}
+function syncNow(force){if(!CFG.url&&!CFG.pgUrl)return openSettings();sync(force)}
+async function api(body){const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify(Object.assign({key:CFG.key,tech:CFG.tech},body))});const j=await r.json();if(!j.ok)throw new Error(j.error||'Server error');return j}
+function folderFor(f){const p=getRec(f.parent);let L=null;if(p){if(p.t==='link')L=p;else if(p.t==='cable')L=S.link[p.linkId];else if(p.t==='asset')L=S.link[(p.linkIds||[])[0]]||assetCables(p.id).map(c=>S.link[c.linkId]).find(Boolean)}const base=L||p||{};return [base.customer||CFG.customer,base.system||'Other',base.project||'No project',L?L.name:(p?(p.name||p.cableId):'Unsorted')]}
+async function sync(force){
+ if(syncing||(!CFG.url&&!CFG.pgUrl)||!navigator.onLine)return updChip();
+ syncing=true;chip('Syncing…','busy');
+ try{await pgSync();index();render();refreshView()}catch(e){console.warn(e);toast('Panel Guide sync: '+esc(e.message))}
+ if(!CFG.url){syncing=false;updChip();return}
+ try{
+  for(const f of live(S.file)){if(f.driveId)continue;const b=await IDB.get('blob',f.id);if(!b||!b.data)continue;
+   const r=await api({action:'upload',name:f.name,mime:f.mime,data:b.data.split(',')[1],folder:folderFor(f)});
+   f.driveId=r.id;f.url=r.url;save(f,1);await IDB.put('blob',{thumb:b.thumb||null,data:f.kind==='photo'?null:b.data},f.id)}
+  const ids=[...dirty];const recs=ids.map(getRec).filter(Boolean);
+  for(let i=0;i<recs.length;i+=150){await api({action:'push',records:recs.slice(i,i+150)})}
+  ids.forEach(id=>dirty.delete(id));IDB.put('kv',[...dirty],'dirty');
+  const r=await api({action:'pull',since:force?0:(CFG.lastPull||0)});
+  let n=0;for(const rec of r.records){if(dirty.has(rec.id))continue;const loc=getRec(rec.id);if(!loc||rec.updated>(loc.updated||0)){if(!S[rec.t])continue;S[rec.t][rec.id]=rec;IDB.put('rec',rec);n++}}
+  CFG.lastPull=r.now;saveCfg();
+  if(n){index();render();refreshView()}
+  syncing=false;updChip();
+ }catch(e){syncing=false;chip('Sync error','err');console.warn(e);toast('Sync error: '+esc(e.message))}
+}
+async function linkDoc(id){if(!CFG.url)return toast('Set up Google sync in Settings first');toast('Building Google Doc…',6000);try{await sync();const D=linkData(id);const r=await api({action:'linkDoc',linkId:id,report:reportJSON(D)});window.open(r.url,'_blank')}catch(e){toast('Doc error: '+esc(e.message))}}
+function reportJSON(D){return {name:D.L.name,code:D.L.code,customer:D.L.customer,system:D.L.system,project:D.L.project,service:D.L.service,a:S.asset[D.L.a]?.name||'',z:S.asset[D.L.z]?.name||'',drawn:Math.round(D.drawn),stor:Math.round(D.stor),total:Math.round(D.total),
+ cables:D.routes.map(R=>({id:R.c.cableId,fibers:fCount(R.c),place:PLACE[R.c.place||'UG'].l,drawn:Math.round(R.l.drawn),stor:Math.round(R.l.stor),total:Math.round(R.l.total),route:R.r.map(x=>({name:x.a.name,type:TYPES[x.a.type].l,cum:Math.round(x.cum),st:Math.round(x.st),splice:x.a.type==='splice'?spliceId(x.a):''}))})),
+ ports:D.ports.map(x=>({port:x.id,cable:S.cable[x.cid]?.cableId||'',fiber:x.fib||'',cir:x.cir||'',st:x.st||''})),
+ logs:[...D.assets,...D.cabs].flatMap(r=>(r.log||[]).map(e=>({on:r.name||r.cableId,date:e.date,type:e.type,status:e.status,desc:e.desc}))),
+ photos:[...D.assets,...D.cabs,D.L].flatMap(r=>filesOf(r.id).filter(f=>f.url).map(f=>({on:r.name||r.cableId,name:f.name,url:f.url})))}}
+
+/* ================= as-built print ================= */
+function printLink(id){
+ const D=linkData(id);const L=D.L;const P=$('#print');
+ P.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div style="width:46px;height:46px;border-radius:50%;border:2px solid #06b6d4;display:flex;align-items:center;justify-content:center;overflow:hidden">${CFG.logo?`<img src="${CFG.logo}" style="width:100%">`:'<b style="color:#0891b2">911</b>'}</div><div style="flex:1"><h1>As-Built · ${esc(L.name)}</h1><div>${esc(CFG.sub)} · ${esc(L.customer||'')} · ${esc(L.system||'')} · ${esc(L.project||'')} · ${new Date().toLocaleDateString()}</div></div></div>
+ <table><tr><th>Link / circuit</th><td>${esc(L.code||'')}</td><th>Service</th><td>${esc(L.service||'')}</td></tr><tr><th>A end</th><td>${esc(S.asset[L.a]?.name||'')}</td><th>Z end</th><td>${esc(S.asset[L.z]?.name||'')}</td></tr><tr><th>Drawn</th><td>${ft(D.drawn)}</td><th>Storage</th><td>${ft(D.stor)}</td></tr><tr><th>Total cable</th><td><b>${ft(D.total)}</b></td><th>Assets</th><td>${D.assets.length}</td></tr></table>
+ <div id="printMap"></div>
+ <div>${FIBERS.filter(f=>D.cabs.some(c=>String(fcKey(c))===String(f))).map(f=>`<span style="margin-right:10px"><span style="display:inline-block;width:20px;height:5px;background:${CFG.fc[f]}"></span> ${f==='Drop'?'Drop':f+'F'}</span>`).join('')}</div>
+ ${D.routes.map(R=>`<h3 style="margin:10px 0 2px">${esc(R.c.cableId)} · ${fCount(R.c)}F · ${PLACE[R.c.place||'UG'].l} · ${ft(R.l.total)}</h3><table><tr><th>#</th><th>Asset</th><th>Type</th><th>Running ft</th><th>Storage ft</th><th>Lat, Lng</th></tr>${R.r.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.a.type==='splice'?spliceId(x.a):x.a.name)}</td><td>${esc(TYPES[x.a.type].l)}</td><td>${Math.round(x.cum)}</td><td>${x.st?Math.round(x.st):''}</td><td>${x.a.lat.toFixed(6)}, ${x.a.lng.toFixed(6)}</td></tr>`).join('')}</table>`).join('')}
+ ${D.ports.length?`<h3>Ports used</h3><table><tr><th>Port ID</th><th>Cable</th><th>Fiber</th><th>Circuit</th><th>Status</th></tr>${D.ports.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(S.cable[x.cid]?.cableId||'')}</td><td>${x.fib||''}</td><td>${esc(x.cir||'')}</td><td>${esc(x.st||'')}</td></tr>`).join('')}</table>`:''}
+ <div id="printPhotos" class="pbreak"></div>`;
+ P.style.display='block';
+ const m=window.L.map('printMap',{zoomControl:false,attributionControl:false});
+ (CFG.sat?window.L.tileLayer(sat._url,{maxNativeZoom:19,maxZoom:22}):window.L.tileLayer(street._url,{maxNativeZoom:19,maxZoom:22})).addTo(m);
+ const pts=[];
+ D.cabs.forEach(c=>{const ll=c.path.map(v=>[v.lat,v.lng]);pts.push(...ll);window.L.polyline(ll,{color:fcColor(c),weight:4,dashArray:PLACE[c.place||'UG'].d}).addTo(m)});
+ D.assets.forEach(a=>{pts.push([a.lat,a.lng]);window.L.marker([a.lat,a.lng],{icon:window.L.divIcon({className:'am',html:shapeSvg(a.type,18,a),iconSize:[18,18],iconAnchor:[9,9]})}).bindTooltip(esc(a.name),{permanent:true,direction:'right',className:'lbl'}).addTo(m)});
+ if(pts.length)m.fitBounds(pts,{padding:[30,30]});else m.setView(ARL,13);
+ (async()=>{const ph=$('#printPhotos');let h='';for(const r of [...D.assets,...D.cabs]){for(const f of filesOf(r.id).filter(f=>f.kind==='photo')){const b=await IDB.get('blob',f.id);const src=b&&(b.data||b.thumb)||(f.driveId?`https://drive.google.com/thumbnail?id=${f.driveId}&sz=w600`:'');if(src)h+=`<div style="display:inline-block;width:32%;margin:0 1% 8px 0;vertical-align:top"><img src="${src}" style="width:100%"><div>${esc(r.name||r.cableId)}${f.caption?' · '+esc(f.caption):''}</div></div>`}}ph.innerHTML=h?'<h3>Photos</h3>'+h:'';
+  setTimeout(()=>{window.print();setTimeout(()=>{m.remove();P.style.display='none';P.innerHTML=''},500)},1800)})();
+}
+
+/* ================= exports ================= */
+function scope(){const cables=live(S.cable).filter(c=>!anyF()||cableMatch(c));const assets=live(S.asset).filter(a=>!anyF()||assetMatch(a));return {cables,assets}}
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+function assetProps(a){return {kind:'asset',id:a.id,name:a.name,code:a.code,type:TYPES[a.type].l,status:a.status,customer:a.customer,system:a.system,project:a.project,splice_id:a.type==='splice'?spliceId(a):'',size:a.size||'',notes:a.notes||''}}
+function cableProps(c){const l=cableLen(c);return {kind:'cable',id:c.id,cable_id:c.cableId,fibers:c.fibers==='Drop'?'Drop '+fCount(c):fCount(c),placement:PLACE[c.place||'UG'].l,customer:c.customer,system:c.system,project:c.project,link:S.link[c.linkId]?.name||'',a_end:endAsset(c,'a')?.name||'',z_end:endAsset(c,'z')?.name||'',drawn_ft:Math.round(l.drawn),storage_ft:Math.round(l.stor),total_ft:Math.round(l.total),color:fcColor(c)}}
+function exportGeoJSON(){const {cables,assets}=scope();const fc={type:'FeatureCollection',features:[...assets.map(a=>({type:'Feature',properties:assetProps(a),geometry:{type:'Point',coordinates:[a.lng,a.lat]}})),...cables.map(c=>({type:'Feature',properties:cableProps(c),geometry:{type:'LineString',coordinates:c.path.map(v=>[v.lng,v.lat])}}))]};download(`link-gis-${stamp()}.geojson`,JSON.stringify(fc,null,1),'application/geo+json')}
+function kmlColor(hex){const h=hex.replace('#','');return 'ff'+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)}
+function exportKML(sc,name){const {cables,assets}=sc||scope();const x=s=>esc(s);const ext=p=>`<ExtendedData>${Object.entries(p).map(([k,v])=>`<Data name="${k}"><value>${x(v)}</value></Data>`).join('')}</ExtendedData>`;
+ const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(name||'Fiber Link GIS')}</name>${FIBERS.map(f=>`<Style id="fc${f}"><LineStyle><color>${kmlColor(CFG.fc[f])}</color><width>4</width></LineStyle></Style>`).join('')}<Folder><name>Cables</name>${cables.map(c=>`<Placemark><name>${x(c.cableId)}</name><styleUrl>#fc${fcKey(c)}</styleUrl>${ext(cableProps(c))}<LineString><tessellate>1</tessellate><coordinates>${c.path.map(v=>v.lng+','+v.lat+',0').join(' ')}</coordinates></LineString></Placemark>`).join('')}</Folder><Folder><name>Assets</name>${assets.map(a=>`<Placemark><name>${x(a.name)}</name>${ext(assetProps(a))}<Point><coordinates>${a.lng},${a.lat},0</coordinates></Point></Placemark>`).join('')}</Folder></Document></kml>`;
+ download(`${(name||'link-gis').replace(/[^\w-]+/g,'_')}-${stamp()}.kml`,kml,'application/vnd.google-earth.kml+xml')}
+function toCSV(rows){if(!rows.length)return '';const k=Object.keys(rows[0]);return [k.join(','),...rows.map(r=>k.map(h=>{const v=String(r[h]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))].join('\n')}
+function exportCSV(){const {cables,assets}=scope();download(`cables-${stamp()}.csv`,toCSV(cables.map(cableProps)),'text/csv');setTimeout(()=>download(`assets-${stamp()}.csv`,toCSV(assets.map(a=>Object.assign(assetProps(a),{lat:a.lat,lng:a.lng}))),'text/csv'),600)}
+function backupJSON(){download(`link-gis-backup-${stamp()}.json`,JSON.stringify({v:APPV,records:[...Object.values(S.asset),...Object.values(S.cable),...Object.values(S.link),...Object.values(S.file)]}),'application/json')}
+function restoreJSON(){const fi=$('#fileIn');fi.value='';fi.accept='.json';fi.multiple=false;fi.removeAttribute('capture');fi.onchange=async()=>{const j=JSON.parse(await fi.files[0].text());let n=0;for(const r of j.records||[]){if(!S[r.t])continue;const loc=getRec(r.id);if(!loc||(r.updated||0)>(loc.updated||0)){S[r.t][r.id]=r;IDB.put('rec',r);dirty.add(r.id);n++}}IDB.put('kv',[...dirty],'dirty');index();render();toast(n+' records restored');scheduleSync()};fi.click()}
+
+/* ================= import ================= */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)})}
+let IMP=null;
+function importDialog(){modal(`<h3>Import GIS data</h3><p class="mut">KML, KMZ, GeoJSON, a zipped shapefile (.zip with .shp/.dbf/.prj), or a CSV with latitude/longitude columns (e.g. the City's signal cabinet list). Lines become cables, points become assets.</p><div class="btns"><button class="btn pri" onclick="pickImport()">Choose file</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+function pickImport(){const fi=$('#fileIn');fi.value='';fi.multiple=false;fi.accept='.kml,.kmz,.geojson,.json,.zip,.csv';fi.removeAttribute('capture');fi.onchange=()=>readImport(fi.files[0]);fi.click()}
+async function readImport(file){
+ try{
+  let gj;const n=file.name.toLowerCase();
+  if(n.endsWith('.geojson')||n.endsWith('.json'))gj=JSON.parse(await file.text());
+  else if(n.endsWith('.kml'))gj=kmlToGeo(await file.text());
+  else if(n.endsWith('.csv'))gj=csvToGeo(await file.text());
+  else if(n.endsWith('.kmz')){if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(file);const k=Object.keys(z.files).find(f=>f.toLowerCase().endsWith('.kml'));gj=kmlToGeo(await z.file(k).async('string'))}
+  else if(n.endsWith('.zip')){if(!window.shp)await loadScript('https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js');gj=await shp(await file.arrayBuffer());if(Array.isArray(gj))gj={type:'FeatureCollection',features:gj.flatMap(g=>g.features)}}
+  else throw new Error('Unsupported file');
+  const feats=[];const flat=(g,p)=>{if(!g)return;if(g.type==='GeometryCollection')g.geometries.forEach(x=>flat(x,p));else if(g.type==='MultiLineString')g.coordinates.forEach(c=>feats.push({k:'line',c,p}));else if(g.type==='LineString')feats.push({k:'line',c:g.coordinates,p});else if(g.type==='Point')feats.push({k:'pt',c:g.coordinates,p});else if(g.type==='MultiPoint')g.coordinates.forEach(c=>feats.push({k:'pt',c,p}))};
+  (gj.features||[]).forEach(f=>flat(f.geometry,f.properties||{}));
+  IMP={feats,name:file.name};
+  const keys=[...new Set(feats.flatMap(f=>Object.keys(f.p)))];
+  const ko=sel=>`<option value="">—</option>`+keys.map(k=>`<option${k===sel?' selected':''}>${esc(k)}</option>`).join('');
+  const guessName=keys.find(k=>/^name$/i.test(k))||keys.find(k=>/name|id|label/i.test(k))||'';
+  modal(`<h3>Import ${esc(file.name)}</h3><div class="mut">${feats.filter(f=>f.k==='pt').length} points · ${feats.filter(f=>f.k==='line').length} lines</div><div class="grid" style="margin-top:8px"><label class="f">Name field<select id="iName">${ko(guessName)}</select></label><label class="f">Fiber count field<select id="iFib">${ko(keys.find(k=>/fib|count|strand/i.test(k)))}</select></label><label class="f">Point type<select id="iType"><option value="__guess">Guess from name</option>${opts(Object.keys(TYPES),'',Object.values(TYPES).map(t=>t.l))}</select></label><label class="f">Default fiber count<select id="iDF">${opts(FIBERS,12)}</select></label><label class="f">Customer<input id="iCu" value="${esc(CFG.customer)}"></label><label class="f">System<select id="iSy">${opts(CFG.systems,F.system||'Backbone')}</select></label><label class="f full">Project<input id="iPr" value="${esc(F.project||'Imported '+stamp())}"></label><label class="f full">Link<select id="iLk">${linkOptions('').replace('<option value="__new">＋ New link…</option>','')}</select></label></div><div class="btns"><button class="btn pri" onclick="doImport()">Import</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+ }catch(e){toast('Import failed: '+esc(e.message))}
+}
+function csvRows(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}else f+=ch}row.push(f);if(row.some(x=>x!==''))rows.push(row);return rows}
+function csvToGeo(txt){const rows=csvRows(txt.replace(/^\uFEFF/,''));const hd=rows.shift().map(h=>h.trim());const li=hd.findIndex(h=>/^(lat|latitude|y|point_y)$/i.test(h)),gi=hd.findIndex(h=>/^(lon|lng|long|longitude|x|point_x)$/i.test(h));if(li<0||gi<0)throw new Error('CSV needs latitude and longitude columns');
+ return {type:'FeatureCollection',features:rows.map(r=>{const p={};hd.forEach((h,i)=>p[h]=r[i]??'');return {type:'Feature',properties:p,geometry:{type:'Point',coordinates:[parseFloat(r[gi]),parseFloat(r[li])]}}}).filter(f=>!isNaN(f.geometry.coordinates[0])&&!isNaN(f.geometry.coordinates[1]))}}
+function kmlToGeo(txt){const d=new DOMParser().parseFromString(txt,'text/xml');const out={type:'FeatureCollection',features:[]};
+ const coords=s=>s.trim().split(/\s+/).map(t=>t.split(',').map(Number)).filter(c=>c.length>=2&&!isNaN(c[0]));
+ for(const pm of d.getElementsByTagName('Placemark')){const p={name:pm.getElementsByTagName('name')[0]?.textContent||''};const desc=pm.getElementsByTagName('description')[0];if(desc)p.description=desc.textContent;for(const dt of pm.getElementsByTagName('Data'))p[dt.getAttribute('name')]=dt.getElementsByTagName('value')[0]?.textContent||'';for(const sd of pm.getElementsByTagName('SimpleData'))p[sd.getAttribute('name')]=sd.textContent;
+  for(const ls of pm.getElementsByTagName('LineString'))out.features.push({type:'Feature',properties:p,geometry:{type:'LineString',coordinates:coords(ls.getElementsByTagName('coordinates')[0].textContent)}});
+  for(const pt of pm.getElementsByTagName('Point'))out.features.push({type:'Feature',properties:p,geometry:{type:'Point',coordinates:coords(pt.getElementsByTagName('coordinates')[0].textContent)[0]}})}
+ return out}
+function guessType(n){n=String(n||'').toLowerCase();if(/splice|\bsc\b|closure/.test(n))return 'splice';if(/hand ?hole|\bhh\b|vault|manhole|\bmh\b/.test(n))return 'handhole';if(/pull|ground|\bgb\b|\bpb\b|box/.test(n))return 'groundbox';if(/signal|\btsc\b|traffic/.test(n))return 'tsc';if(/cabinet|\bfdc\b/.test(n))return 'fdc';if(/pole/.test(n))return 'pole';if(/riser/.test(n))return 'riser';if(/station|plant|building|center|hall|library/.test(n))return 'facility';if(/panel|fdp/.test(n))return 'panel';return 'marker'}
+function doImport(){
+ const nf=$('#iName').value,ff=$('#iFib').value,tp=$('#iType').value,df=$('#iDF').value,cu=$('#iCu').value,sy=$('#iSy').value,pr=$('#iPr').value,lk=$('#iLk').value;
+ const newA=[];let na=0,nc=0;
+ for(const f of IMP.feats.filter(f=>f.k==='pt')){const name=nf?String(f.p[nf]??''):'';const type=tp==='__guess'?guessType(name+' '+(f.p.description||'')):tp;const a={id:uid(),t:'asset',type,name:name||defaultName(type),codeAuto:true,customer:cu,system:sy,project:pr,linkIds:lk?[lk]:[],lat:f.c[1],lng:f.c[0],status:'Existing',storage:[],terms:TYPES[type].panel?defaultTerms(type):[],log:[],notes:f.p.description||''};a.code=autoCode(a.name);if(type==='splice')a.splice={order:[],dir:{},rows:[]};S.asset[a.id]=a;save(a,1);newA.push(a);na++}
+ const near=(lat,lng)=>{let b=null,bd=4;for(const a of live(S.asset)){const d=hav({lat,lng},a);if(d<bd){bd=d;b=a}}return b};
+ for(const f of IMP.feats.filter(f=>f.k==='line')){if(f.c.length<2)continue;const fv=ff?String(f.p[ff]??''):'';const m=fv.match(/\d+/)||String(f.p[nf]||'').match(/(\d+)\s*f/i);let fibers=m?Number(m[1]||m[0]):df;if(/drop/i.test(fv))fibers='Drop';if(fibers!=='Drop'&&!FIBERS.includes(Number(fibers)))fibers=Number(fibers)||12;
+  const path=f.c.map(([lng,lat])=>{const a=near(lat,lng);return a?{lat:a.lat,lng:a.lng,a:a.id}:{lat,lng}});
+  const c={id:uid(),t:'cable',customer:cu,system:sy,project:pr,linkId:lk,fibers:fibers==='Drop'?'Drop':Number(fibers),dropF:2,place:'UG',path,seqStart:'',seqEnd:'',log:[],autoName:!(nf&&f.p[nf])};S.cable[c.id]=c;index();c.cableId=c.autoName?autoName(c):String(f.p[nf]);save(c,1);nc++}
+ index();render();closeModal();scheduleSync();toast(`Imported ${na} assets and ${nc} cables`);
+ const pts=[...newA.map(a=>[a.lat,a.lng]),...IMP.feats.filter(f=>f.k==='line').flatMap(f=>f.c.map(c=>[c[1],c[0]]))];if(pts.length)map.fitBounds(pts,{padding:[40,40]});
+}
+
+/* ================= boot ================= */
+async function boot(){
+ applyBrand();
+ await IDB.open();
+ for(const r of await IDB.all('rec'))if(S[r.t])S[r.t][r.id]=r;
+ await pgLoad();
+ dirty=new Set((await IDB.get('kv','dirty'))||[]);
+ initMap();index();render();updChip();updCrumb();
+ window.addEventListener('online',()=>sync());window.addEventListener('offline',updChip);
+ setInterval(()=>sync(),60000);
+ if(CFG.url||CFG.pgUrl)setTimeout(()=>sync(),1500);
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+boot().catch(e=>{console.error(e);toast('Start-up error: '+e.message,8000)});
+</script>
+</body>
+</html>
